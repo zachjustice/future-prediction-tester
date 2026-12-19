@@ -7,11 +7,11 @@ interface Step {
 }
 
 const STEPS: Step[] = [
-  { target: 'flip', title: 'Flip to get a feel', text: 'Flip as often as you like. A flip with no call is practice and isn’t scored.' },
-  { target: 'calls', title: 'Call the next flip', text: 'One tap picks Heads or Tails for the next flip only. Tap it again to take it back.' },
-  { target: 'board', title: 'Your score', text: 'Your hit rate, plus the range your true skill probably sits in. If the whole range is above 50%, you’re beating chance.' },
-  { target: 'rules', title: 'The method', text: 'The rules explain the statistics in plain words.' },
-  { target: 'new', title: 'Start over anytime', text: 'New game starts fresh. Every game is kept in History, flip by flip.' },
+  { target: 'flip', title: 'Practice', text: 'Flips without a call don’t count.' },
+  { target: 'calls', title: 'Call the next flip', text: 'Pick Heads or Tails, then flip. Tap again to undo.' },
+  { target: 'board', title: 'Your score', text: 'Hit rate and likely range. If the whole range is above 50%, you’re beating chance.' },
+  { target: 'rules', title: 'Rules', text: 'How scoring works.' },
+  { target: 'new', title: 'New game', text: 'Start fresh. Old games stay in History.' },
 ];
 
 /** Spotlight popovers over the play screen. Resolves when finished or skipped. */
@@ -23,7 +23,7 @@ export function runTutorial(root: HTMLElement): Promise<void> {
     const title = h('h2', { id: 'tour-title' });
     const text = h('p');
     const next = h('button', { class: 'btn btn-primary', type: 'button', onclick: () => go(i + 1) });
-    const skip = h('button', { class: 'btn btn-quiet', type: 'button', onclick: () => finish() }, 'Skip tutorial');
+    const skip = h('button', { class: 'btn btn-quiet', type: 'button', onclick: () => finish() }, 'Skip');
     const pop = h('div', { class: 'tour-pop', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'tour-title' }, count, title, text, h('div', { class: 'tour-actions' }, skip, next));
     const layer = h('div', { class: 'tour' }, spot, pop);
     document.body.append(layer);
@@ -65,7 +65,7 @@ export function runTutorial(root: HTMLElement): Promise<void> {
       count.textContent = `${i + 1} of ${STEPS.length}`;
       title.textContent = s.title;
       text.textContent = s.text;
-      next.textContent = i === STEPS.length - 1 ? 'Start playing' : 'Next';
+      next.textContent = i === STEPS.length - 1 ? 'Play' : 'Next';
       place();
       next.focus();
     }

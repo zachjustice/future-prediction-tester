@@ -55,7 +55,7 @@ export function createPlayScreen(app: App): Screen {
       h(
         'div',
         { class: 'range-label' },
-        h('span', null, 'Likely true hit rate'),
+        h('span', null, 'Likely range'),
         h('button', { class: 'inline-help', type: 'button', 'aria-label': 'How the range works', onclick: () => app.openRules(), html: icons.help }),
         rangeValue,
       ),
@@ -104,7 +104,7 @@ export function createPlayScreen(app: App): Screen {
     callPrompt,
     h('div', { class: 'calls', role: 'group', 'aria-label': 'Call the next flip', 'data-tour': 'calls' }, btnH, btnT),
     flipBtn,
-    h('p', { class: 'keys', 'aria-hidden': 'true' }, 'Keys: ', h('kbd', null, 'H'), ' ', h('kbd', null, 'T'), ' to call, ', h('kbd', null, 'Space'), ' to flip'),
+    h('p', { class: 'keys', 'aria-hidden': 'true' }, h('kbd', null, 'H'), ' or ', h('kbd', null, 'T'), ' to call, ', h('kbd', null, 'Space'), ' to flip'),
   );
 
   // ── Recent flips ───────────────────────────────────────────
@@ -155,7 +155,7 @@ export function createPlayScreen(app: App): Screen {
     if (game.flips.length > 0) {
       const ok = await app.confirm({
         title: `Start game ${game.number + 1}?`,
-        body: `Game ${game.number} is saved in History with every flip.`,
+        body: `Game ${game.number} stays in History.`,
         ok: `Start game ${game.number + 1}`,
       });
       if (!ok) return;
@@ -170,9 +170,9 @@ export function createPlayScreen(app: App): Screen {
     resultMain.textContent = sideName(res);
     result.classList.toggle('hit', called === res);
     result.classList.toggle('miss', !!called && called !== res);
-    if (!called) resultSub.textContent = 'Practice flip. Not scored.';
-    else if (called === res) resultSub.textContent = `You called ${sideName(called)}. Right.`;
-    else resultSub.textContent = `You called ${sideName(called)}. Wrong.`;
+    if (!called) resultSub.textContent = 'Practice flip';
+    else if (called === res) resultSub.textContent = `Called ${sideName(called)}. Right.`;
+    else resultSub.textContent = `Called ${sideName(called)}. Wrong.`;
   }
 
   /** Pass the call being flipped while the coin is in the air. */
@@ -187,15 +187,15 @@ export function createPlayScreen(app: App): Screen {
     flipBtn.classList.toggle('scored', !!c);
     flipLabel.textContent = flipping ? 'Flipping…' : 'Flip';
     if (flipping) {
-      flipSub.textContent = c ? `You called ${sideName(c)}` : 'Practice flip';
+      flipSub.textContent = c ? `Called ${sideName(c)}` : 'Practice';
       return;
     }
     if (c) {
-      flipSub.textContent = `Scored: you’re calling ${sideName(c)}`;
-      callPrompt.textContent = `You’re calling ${sideName(c)}. Tap it again to take it back.`;
+      flipSub.textContent = 'Scored';
+      callPrompt.textContent = `Calling ${sideName(c)}. Tap again to undo.`;
     } else {
-      flipSub.textContent = 'Practice: no call, not scored';
-      callPrompt.textContent = 'Call the next flip, or flip without a call to practice.';
+      flipSub.textContent = 'Practice';
+      callPrompt.textContent = 'Call it, or flip to practice.';
     }
   }
 
@@ -204,8 +204,8 @@ export function createPlayScreen(app: App): Screen {
     const v: Verdict = verdict(s.hits, s.calls);
     const iv = v.interval;
     rateMatrix.setText(iv ? pct(iv.rate) : '--', { animate });
-    countText.textContent = s.calls ? `${s.hits} right of ${s.calls} called` : 'Hit rate';
-    practiceText.textContent = s.practice ? `${s.practice} practice ${s.practice === 1 ? 'flip' : 'flips'}, not scored` : '';
+    countText.textContent = s.calls ? `${s.hits} of ${s.calls} right` : 'Hit rate';
+    practiceText.textContent = s.practice ? `${s.practice} practice ${s.practice === 1 ? 'flip' : 'flips'}` : '';
 
     const bits = new Array<boolean>(RANGE_COLS * 3).fill(false);
     if (iv) {
@@ -223,7 +223,7 @@ export function createPlayScreen(app: App): Screen {
     board.dataset.verdict = v.kind;
     hint.textContent = hintFor(s.hits, s.calls, v);
     srScore.textContent = iv
-      ? `${s.hits} right of ${s.calls}, ${pct(iv.rate)}. Likely true rate ${pct(iv.low)} to ${pct(iv.high)}. ${v.headline}.`
+      ? `${s.hits} of ${s.calls} right, ${pct(iv.rate)}. Likely range ${pct(iv.low)} to ${pct(iv.high)}. ${v.headline}.`
       : '';
   }
 
@@ -231,7 +231,7 @@ export function createPlayScreen(app: App): Screen {
     clear(stripList);
     const flips = game.flips.slice(-STRIP_MAX);
     if (!flips.length) {
-      stripList.append(h('li', { class: 'strip-empty' }, 'Your flips will line up here.'));
+      stripList.append(h('li', { class: 'strip-empty' }, 'No flips yet.'));
       return;
     }
     const offset = game.flips.length - flips.length;
@@ -253,7 +253,7 @@ export function createPlayScreen(app: App): Screen {
     if (!last) {
       result.classList.remove('hit', 'miss');
       resultMain.textContent = '';
-      resultSub.textContent = 'Flip as often as you like to get a feel for the coin.';
+      resultSub.textContent = '';
     }
     renderControls();
     renderBoard(animate);
@@ -294,11 +294,11 @@ export function createPlayScreen(app: App): Screen {
 
 function hintFor(hits: number, calls: number, v: Verdict): string {
   if (v.kind === 'empty') return '';
-  if (v.kind === 'better') return 'A pure guesser gets here less than 1 time in 40. Keep going and see if it holds.';
-  if (v.kind === 'worse') return 'Missing this often is as unlikely as hitting this often. Keep going.';
+  if (v.kind === 'better') return 'Guessers get here less than 1 time in 40.';
+  if (v.kind === 'worse') return 'Missing this much is as rare as hitting this much.';
   const need = callsToProve(hits, calls);
-  if (need === null) return 'So far this looks the same as guessing.';
-  if (need === Infinity) return 'Your rate is barely above 50%. Proving it would take thousands of calls.';
+  if (need === null) return '';
+  if (need === Infinity) return 'At this rate, ruling out luck would take thousands of calls.';
   const more = need - calls;
-  return `If you kept a ${Math.round((hits / calls) * 100)}% hit rate, you’d need about ${more} more ${more === 1 ? 'call' : 'calls'} to rule out luck.`;
+  return `At ${Math.round((hits / calls) * 100)}%, about ${more} more ${more === 1 ? 'call' : 'calls'} would rule out luck.`;
 }

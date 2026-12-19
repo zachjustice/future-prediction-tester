@@ -5,7 +5,7 @@ import type { App, Screen } from './app';
 export function createIntroScreen(app: App): Screen {
   const title = new DotMatrix(47, 7, 'title');
   const start = h('button', { class: 'btn btn-primary btn-big', type: 'button', onclick: () => app.go('#/play') }, 'Start');
-  const historyLink = h('a', { class: 'text-link', href: '#/history' }, 'Past games');
+  const historyLink = h('a', { class: 'text-link', href: '#/history' }, 'History');
 
   const el = h(
     'main',
@@ -18,7 +18,7 @@ export function createIntroScreen(app: App): Screen {
       h(
         'p',
         { class: 'intro-copy' },
-        'Call heads or tails, then flip. Your score shows whether you’re really predicting the coin or just on a lucky streak.',
+        'Call heads or tails, then flip. Your score shows if it’s skill or luck.',
       ),
       h('div', { class: 'intro-actions' }, start, historyLink),
     ),

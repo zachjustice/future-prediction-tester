@@ -20,7 +20,7 @@ The idea comes from the game itself. A flip-dot is a disc with two sides, and so
 
 **Structure**
 - Only real objects get a housing: the score sign and the intro title sign. Everything else is structured with spacing, dividers and type weight, not cards.
-- No status pills or pulsing dots. State is said in words ("Can't rule out luck", "Practice: no call, not scored").
+- No status pills or pulsing dots. State is said in words ("Can't rule out luck", "Practice").
 
 **Motion** (every animation reports something that happened)
 - Dots flip edge-on (scaleX → 0, swap color, back) in a left-to-right wave when a value changes, like a real sign updating.
@@ -29,4 +29,7 @@ The idea comes from the game itself. A flip-dot is a disc with two sides, and so
 
 **Copy**
 - Plain and factual. Say what happened and why it matters for the score.
+- Say each thing once per screen. If a nearby label or number already says it, cut the sentence.
+- Buttons are verbs, labels name the thing, hints are one short line. Fragments are fine.
+- No semicolons, em dashes or heavy parentheticals in UI strings.
 - No implementation details in the UI. The RNG and the statistical method live in Rules, where people go to read about them.

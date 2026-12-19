@@ -43,7 +43,7 @@ export function createHistoryScreen(app: App): Screen {
       if (!file) return;
       try {
         const n = app.store.importJSON(await file.text());
-        status.textContent = n ? `Imported ${n} ${n === 1 ? 'game' : 'games'}.` : 'Those games are already here.';
+        status.textContent = n ? `Imported ${n} ${n === 1 ? 'game' : 'games'}.` : 'Nothing new to import.';
         if (n) list();
       } catch (e) {
         status.textContent = (e as Error).message;
@@ -52,7 +52,7 @@ export function createHistoryScreen(app: App): Screen {
     });
 
     if (!games.length) {
-      body.append(h('p', { class: 'empty' }, 'No games yet. Flip a few and they’ll show up here.'));
+      body.append(h('p', { class: 'empty' }, 'No games yet.'));
     } else {
       const ul = h('ul', { class: 'game-list' });
       for (const g of games) {
@@ -77,7 +77,7 @@ export function createHistoryScreen(app: App): Screen {
                 'p',
                 { class: 'row-score' },
                 s.calls ? h('strong', null, pct(s.hits / s.calls)) : h('strong', null, '–'),
-                s.calls ? ` ${s.hits} of ${s.calls} called` : ' No calls',
+                s.calls ? ` ${s.hits} of ${s.calls} right` : ' No calls',
                 h('span', { class: `row-verdict v-${v.kind}` }, v.kind === 'empty' ? `${s.practice} practice` : v.headline),
               ),
               miniStrip(g, 32),
@@ -92,7 +92,7 @@ export function createHistoryScreen(app: App): Screen {
       h(
         'div',
         { class: 'io' },
-        h('p', { class: 'io-note' }, 'Games are saved in this browser. Export a copy to keep them or move them to another device.'),
+        h('p', { class: 'io-note' }, 'Games are saved in this browser only. Export to back them up or move them.'),
         h(
           'div',
           { class: 'io-actions' },
@@ -183,8 +183,8 @@ export function createHistoryScreen(app: App): Screen {
         h(
           'div',
           null,
-          h('p', { class: 'count' }, s.calls ? `${s.hits} right of ${s.calls} called` : 'No calls made'),
-          v.interval ? h('p', { class: 'detail-range' }, `Likely true hit rate ${pct(v.interval.low)}–${pct(v.interval.high)}`) : null,
+          h('p', { class: 'count' }, s.calls ? `${s.hits} of ${s.calls} right` : 'No calls'),
+          v.interval ? h('p', { class: 'detail-range' }, `Likely range ${pct(v.interval.low)}–${pct(v.interval.high)}`) : null,
           h('p', { class: `verdict-head v-${v.kind}` }, v.headline),
           h('p', { class: 'verdict-detail' }, v.detail),
         ),
@@ -219,14 +219,14 @@ export function createHistoryScreen(app: App): Screen {
       h(
         'div',
         { class: 'detail-actions' },
-        isCurrent ? h('a', { class: 'btn btn-primary', href: '#/play' }, 'Continue this game') : null,
+        isCurrent ? h('a', { class: 'btn btn-primary', href: '#/play' }, 'Continue') : null,
         h(
           'button',
           {
             class: 'btn btn-danger',
             type: 'button',
             onclick: async () => {
-              const ok = await app.confirm({ title: `Delete game ${g.number}?`, body: 'Its flips and score will be gone for good.', ok: 'Delete', danger: true });
+              const ok = await app.confirm({ title: `Delete game ${g.number}?`, body: 'This can’t be undone.', ok: 'Delete', danger: true });
               if (!ok) return;
               app.store.remove(g.id);
               app.go('#/history');

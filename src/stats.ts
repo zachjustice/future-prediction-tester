@@ -109,7 +109,7 @@ export function verdict(hits: number, calls: number): Verdict {
     return {
       kind: 'empty',
       headline: 'No calls yet',
-      detail: 'Pick heads or tails, then flip. Only called flips are scored.',
+      detail: 'Only called flips count.',
       interval: null,
     };
   }
@@ -117,7 +117,7 @@ export function verdict(hits: number, calls: number): Verdict {
     return {
       kind: 'better',
       headline: 'Better than chance',
-      detail: `Even the low end of your range, ${pct(iv.low)}, beats a guesser’s 50%.`,
+      detail: `Even the low end, ${pct(iv.low)}, is above 50%.`,
       interval: iv,
     };
   }
@@ -125,14 +125,14 @@ export function verdict(hits: number, calls: number): Verdict {
     return {
       kind: 'worse',
       headline: 'Worse than chance',
-      detail: `Your whole range sits below 50%. Guessers land here sometimes too.`,
+      detail: 'Your whole range is below 50%.',
       interval: iv,
     };
   }
   return {
     kind: 'luck',
     headline: 'Can’t rule out luck',
-    detail: `Your true rate could be anywhere from ${pct(iv.low)} to ${pct(iv.high)}. That includes 50%, the rate of pure guessing.`,
+    detail: 'Your range includes 50%.',
     interval: iv,
   };
 }
