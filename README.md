@@ -1,0 +1,43 @@
+# Hot Hand
+
+A coin-flip prediction game that shows, with honest statistics, whether you can actually predict a random coin or just had a lucky streak.
+
+People often feel they can read "hot streaks" in random events. Hot Hand lets you test that feeling: flip as much as you like to get a feel for the coin, call the next flip, flip, and watch your score. The score doesn't just say "9 of 15". It says whether that result is distinguishable from guessing.
+
+## How it plays
+
+- **Flip** with no call is practice: it's logged but never scored.
+- **Heads / Tails** sets your call for the next flip only (tap again to clear it). Then **Flip**.
+- The board shows your hit rate, a 95% range for your true skill, and a plain verdict:
+  - **Better than chance**: the whole range is above 50%.
+  - **Can't rule out luck**: the range includes 50%.
+  - **Worse than chance**: the whole range is below 50%.
+- **New game** starts fresh. Every game, flip by flip (call, result, time, whether you changed your call), is kept in **History**, with JSON export/import.
+- Keyboard: `H` / `T` to call, `Space` to flip.
+
+## The statistics
+
+The range is a two-sided 95% **Clopper-Pearson exact binomial interval**. It's conservative by construction: a pure guesser is told "better than chance" at most 2.5% of the time, at any number of calls. The Wilson or normal-approximation intervals would be anti-conservative at small samples (Wilson would call 4 of 4 "proven"). With this method a perfect run needs 6 of 6 to clear the bar, a steady 65% hit rate needs about 50 calls, and 60% needs about 105.
+
+The board also projects how many more calls you'd need at your current hit rate to rule out luck.
+
+## Randomness
+
+Each flip is the low bit of a 32-bit value from `crypto.getRandomValues`, the browser's CSPRNG. Because 2³² is even, that bit is exactly 50/50 with no modulo bias. The outcome is drawn only when you press Flip, after your call is locked in.
+
+## Development
+
+```bash
+npm install
+npm run dev      # local dev server
+npm test         # unit tests (stats, RNG, game state, storage)
+npm run build    # type-check + production build to dist/
+```
+
+Vite + TypeScript, no UI framework, one runtime dependency (the Overpass font). Data is stored in `localStorage` on the device; nothing is sent anywhere.
+
+## Deploying
+
+`.github/workflows/deploy.yml` tests, builds and publishes to GitHub Pages on every push to `main`. One-time setup: **Settings → Pages → Build and deployment → Source: GitHub Actions**. The site will be at `https://zachjustice.github.io/future-prediction-tester/`.
+
+See [DESIGN.md](DESIGN.md) for the visual direction.
