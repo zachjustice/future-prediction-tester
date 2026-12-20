@@ -2,7 +2,7 @@
 
 Hot Hand looks like an electromechanical flip-dot display: the yellow-on-black signs on old buses and station boards, where each pixel is a physical disc that flips over.
 
-The idea comes from the game itself. A flip-dot is a disc with two sides, and so is a coin. **The coin is drawn as one giant flip-dot**: Heads is the lit yellow side, Tails is the unlit black side. That mapping carries through everywhere a side appears (the call switch, flip strips, the history log), so no extra legend is needed. The call switch shows a disc only on the side that is picked, so the lit and unlit discs never read as selected and unselected.
+The idea comes from the game itself. A flip-dot is a disc with two sides, and so is a coin. **The coin is drawn as one giant flip-dot**: Heads is the lit yellow side, Tails is the unlit black side. That mapping carries through everywhere a side appears (the call switch, flip strips, the history log), so no extra legend is needed. Small side markers are mini coins with the letter inside, so a yellow coin never reads as "selected" and a dark one as "empty".
 
 ## Rules for this project
 

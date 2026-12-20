@@ -48,7 +48,7 @@ export const icons = {
   upload: svg('<path d="M12 20V9M7 13.5l5-5 5 5M5 4h14"/>'),
 };
 
-/** A side marker: Heads is a lit (yellow) disc, Tails an unlit disc. */
+/** A side marker: a mini version of the big coin with its letter inside. Size it with font-size. */
 export function disc(side: 'H' | 'T', extra = ''): HTMLElement {
-  return h('span', { class: `disc disc-${side} ${extra}`.trim(), 'aria-hidden': 'true' });
+  return h('span', { class: `disc disc-${side} ${extra}`.trim(), 'aria-hidden': 'true' }, h('span', { class: 'disc-letter' }, side));
 }

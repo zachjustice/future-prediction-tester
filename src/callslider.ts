@@ -30,7 +30,7 @@ export class CallSlider {
       this.knob,
     );
     const label = (side: Side, cls: string) =>
-      h('span', { class: `cs-label ${cls}`, 'aria-hidden': 'true' }, disc(side), h('span', null, side === 'H' ? 'Heads' : 'Tails'), h('kbd', null, side));
+      h('span', { class: `cs-label ${cls}`, 'aria-hidden': 'true' }, disc(side), h('span', null, side === 'H' ? 'Heads' : 'Tails'));
     this.el = h(
       'div',
       {
