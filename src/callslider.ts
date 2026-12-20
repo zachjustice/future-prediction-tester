@@ -1,14 +1,13 @@
 import { disc, h } from './dom';
-import type { Side } from './rng';
+import { sideName, sidesFor, words, type Mode, type Side } from './rng';
 
 type Call = Side | null;
 
-const STOPS: readonly Call[] = ['H', null, 'T'];
-const TEXT = ['Heads', 'Free flip', 'Tails'];
 const DRAG_THRESHOLD = 6;
 
 /**
- * Three-position switch for the next call: Heads (left), no call (middle), Tails (right).
+ * Three-position switch for the next call: Heads or Under 7 (left), no call
+ * (middle), Tails or Over 7 (right).
  * Tap a label or a spot on the track to pick it, tap the picked side again to return
  * to the middle, or drag the knob. Arrow keys move one position.
  */
@@ -18,8 +17,13 @@ export class CallSlider {
   private readonly knob: HTMLElement;
   private pos = 1;
   private disabled = false;
+  private readonly stops: readonly Call[];
+  private readonly text: readonly string[];
 
-  constructor(private readonly onChange: (call: Call) => void) {
+  constructor(mode: Mode, private readonly onChange: (call: Call) => void) {
+    const [left, right] = sidesFor(mode);
+    this.stops = [left, null, right];
+    this.text = [sideName(left), words(mode).free, sideName(right)];
     this.knob = h('span', { class: 'cs-knob' });
     this.track = h(
       'span',
@@ -30,21 +34,21 @@ export class CallSlider {
       this.knob,
     );
     const label = (side: Side, cls: string) =>
-      h('span', { class: `cs-label ${cls}`, 'aria-hidden': 'true' }, disc(side), h('span', null, side === 'H' ? 'Heads' : 'Tails'));
+      h('span', { class: `cs-label ${cls}`, 'aria-hidden': 'true' }, mode === 'coin' ? disc(side as 'H' | 'T') : null, h('span', null, sideName(side)));
     this.el = h(
       'div',
       {
         class: 'call-switch',
         role: 'slider',
         tabindex: '0',
-        'aria-label': 'Call the next flip',
+        'aria-label': `Call the next ${words(mode).flip}`,
         'aria-valuemin': '0',
         'aria-valuemax': '2',
         'data-tour': 'calls',
       },
-      label('H', 'cs-left'),
+      label(left, 'cs-left'),
       this.track,
-      label('T', 'cs-right'),
+      label(right, 'cs-right'),
     );
     this.el.addEventListener('pointerdown', (e) => this.onPointerDown(e));
     this.el.addEventListener('keydown', (e) => this.onKey(e));
@@ -53,7 +57,7 @@ export class CallSlider {
 
   /** Show a call without reporting it (state comes from the game). */
   set(call: Call): void {
-    this.pos = STOPS.indexOf(call);
+    this.pos = this.stops.indexOf(call);
     this.render();
   }
 
@@ -66,14 +70,14 @@ export class CallSlider {
     const changed = pos !== this.pos;
     this.pos = pos;
     this.render();
-    if (changed) this.onChange(STOPS[pos]);
+    if (changed) this.onChange(this.stops[pos]);
   }
 
   private render(): void {
     this.knob.style.transform = '';
     this.el.dataset.pos = ['H', 'C', 'T'][this.pos];
     this.el.setAttribute('aria-valuenow', String(this.pos));
-    this.el.setAttribute('aria-valuetext', TEXT[this.pos]);
+    this.el.setAttribute('aria-valuetext', this.text[this.pos]);
   }
 
   /** Distance the knob moves between two neighboring positions. */

@@ -7,11 +7,13 @@ import '@fontsource/barlow-condensed/700.css';
 import '@fontsource/barlow-condensed/800.css';
 import './styles.css';
 import './casino.css';
+import './dice.css';
 import type { App, Screen } from './app';
 import { confirmDialog, rulesDialog } from './dialogs';
 import { createHistoryScreen } from './history';
 import { createIntroScreen } from './intro';
 import { createPlayScreen } from './play';
+import type { Mode } from './rng';
 import { Store } from './store';
 import { runTutorial } from './tutorial';
 
@@ -33,40 +35,48 @@ const app: App = {
     else location.hash = hash;
   },
   openRules() {
-    rulesDialog(() => {
-      if (!location.hash.startsWith('#/play')) app.go('#/play');
-      setTimeout(() => app.startTutorial(), 60);
+    const mode = app.store.mode;
+    rulesDialog(mode, () => {
+      if (!location.hash.startsWith('#/play')) app.go(`#/play/${mode}`);
+      setTimeout(() => app.startTutorial(mode), 60);
     });
   },
   confirm: confirmDialog,
-  maybeStartTutorial() {
-    if (!app.store.data.tutorialDone) setTimeout(() => app.startTutorial(), 250);
+  maybeStartTutorial(mode) {
+    if (!app.store.tutorialDone(mode)) setTimeout(() => app.startTutorial(mode), 250);
   },
-  async startTutorial() {
+  async startTutorial(mode) {
     if (touring) return;
     touring = true;
-    await runTutorial(root);
+    await runTutorial(root, mode);
     touring = false;
-    app.store.setTutorialDone(true);
+    app.store.setTutorialDone(mode, true);
   },
 };
 
+const plays: Record<Mode, Screen> = {
+  coin: createPlayScreen(app, 'coin'),
+  dice: createPlayScreen(app, 'dice'),
+};
 const screens: Record<string, Screen> = {
   intro: createIntroScreen(app),
-  play: createPlayScreen(app),
   history: createHistoryScreen(app),
 };
 let active: Screen | null = null;
 
 function route() {
   const [, name = '', param] = location.hash.match(/^#\/?([^/]*)\/?(.*)$/) ?? [];
-  const screen = screens[name] ?? screens.intro;
+  let screen = screens[name] ?? screens.intro;
+  if (name === 'play') {
+    if (param === 'coin' || param === 'dice') app.store.setMode(param);
+    screen = plays[app.store.mode];
+  }
   if (active !== screen) {
     active?.leave?.();
     root.replaceChildren(screen.el);
     active = screen;
   }
-  document.body.dataset.screen = screens[name] ? name : 'intro';
+  document.body.dataset.screen = name === 'play' || screens[name] ? name : 'intro';
   screen.enter(param || undefined);
 }
 

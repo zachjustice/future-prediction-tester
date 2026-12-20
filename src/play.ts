@@ -1,9 +1,11 @@
 import { CallSlider } from './callslider';
 import { Coin } from './coin';
-import { clear, disc, h, icons } from './dom';
+import { DicePair } from './dice';
+import { clear, h, icons } from './dom';
 import { DotMatrix } from './dotmatrix';
-import { flip, score, setCall, toggleCall, type Game } from './game';
-import { sideName, type Side } from './rng';
+import { flip, gameName, markOf, score, setCall, toggleCall, type Flip, type Game } from './game';
+import { markSymbol, resultMarker } from './markers';
+import { sideName, words, type Mode, type Side } from './rng';
 import { callsToProve, verdict, type Verdict } from './stats';
 import type { App, Screen } from './app';
 
@@ -12,8 +14,10 @@ const STRIP_MAX = 24;
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
-export function createPlayScreen(app: App): Screen {
-  let game: Game = app.store.ensureCurrent();
+export function createPlayScreen(app: App, mode: Mode): Screen {
+  const w = words(mode);
+  const keyFor: Record<string, Side> = mode === 'dice' ? { u: 'U', o: 'O' } : { h: 'H', t: 'T' };
+  let game: Game = app.store.currentFor(mode) ?? app.store.ensureCurrent();
   let busy = false;
 
   // ── Top bar ────────────────────────────────────────────────
@@ -39,6 +43,7 @@ export function createPlayScreen(app: App): Screen {
   const rateMatrix = new DotMatrix(23, 7, 'rate');
   const countText = h('p', { class: 'count' });
   const freeText = h('p', { class: 'free-count' });
+  const pushText = h('p', { class: 'free-count' });
   const rangeValue = h('span', { class: 'range-value' });
   const rangeMatrix = new DotMatrix(RANGE_COLS, 3, 'range');
   const verdictHead = h('p', { class: 'verdict-head' });
@@ -70,7 +75,7 @@ export function createPlayScreen(app: App): Screen {
   const details = h(
     'div',
     { class: 'board-details', id: 'board-details' },
-    h('div', { class: 'board-top' }, rateMatrix.el, h('div', { class: 'board-counts' }, countText, freeText)),
+    h('div', { class: 'board-top' }, rateMatrix.el, h('div', { class: 'board-counts' }, countText, freeText, pushText)),
     h(
       'div',
       { class: 'range' },
@@ -103,15 +108,18 @@ export function createPlayScreen(app: App): Screen {
   }
   setExpanded(false);
 
-  // ── Coin and result ────────────────────────────────────────
-  const coin = new Coin();
+  // ── Coin or dice, and result ───────────────────────────────
+  const coin = mode === 'coin' ? new Coin() : null;
+  const dice = mode === 'dice' ? new DicePair() : null;
+  const thrower = (coin?.el ?? dice!.el);
+  thrower.classList.add('thrower');
   const resultMain = h('p', { class: 'result-main' });
   const resultSub = h('p', { class: 'result-sub' });
   const result = h('div', { class: 'result', 'aria-live': 'polite' }, resultMain, resultSub);
 
   // ── Controls ───────────────────────────────────────────────
-  const slider = new CallSlider((c) => setPending(c));
-  const flipLabel = h('span', { class: 'flip-label' }, 'Flip');
+  const slider = new CallSlider(mode, (c) => setPending(c));
+  const flipLabel = h('span', { class: 'flip-label' }, w.Flip);
   const flipSub = h('span', { class: 'flip-sub' });
   const flipBtn = h(
     'button',
@@ -124,23 +132,23 @@ export function createPlayScreen(app: App): Screen {
     { class: 'controls' },
     slider.el,
     flipBtn,
-    h('p', { class: 'keys', 'aria-hidden': 'true' }, h('kbd', null, 'H'), ' or ', h('kbd', null, 'T'), ' to call, ', h('kbd', null, 'Space'), ' to flip'),
+    h('p', { class: 'keys', 'aria-hidden': 'true' }, h('kbd', null, mode === 'dice' ? 'U' : 'H'), ' or ', h('kbd', null, mode === 'dice' ? 'O' : 'T'), ' to call, ', h('kbd', null, 'Space'), ` to ${w.flip}`),
   );
 
   // ── Recent flips ───────────────────────────────────────────
   const stripList = h('ol', { class: 'strip' });
   const recent = h(
     'section',
-    { class: 'recent', 'aria-label': 'Recent flips' },
-    h('div', { class: 'recent-head' }, h('h2', null, 'Recent flips'), h('a', { href: '#', class: 'text-link', onclick: (e: Event) => (e.preventDefault(), app.go(`#/history/${game.id}`)) }, 'Full log')),
+    { class: 'recent', 'aria-label': `Recent ${w.flips}` },
+    h('div', { class: 'recent-head' }, h('h2', null, `Recent ${w.flips}`), h('a', { href: '#', class: 'text-link', onclick: (e: Event) => (e.preventDefault(), app.go(`#/history/${game.id}`)) }, 'Full log')),
     stripList,
   );
 
   const el = h(
     'main',
-    { class: 'screen play' },
+    { class: `screen play play-${mode}` },
     top,
-    h('div', { class: 'play-grid' }, h('div', { class: 'stage' }, coin.el, result, controls), h('div', { class: 'side' }, board, recent)),
+    h('div', { class: 'play-grid' }, h('div', { class: 'stage' }, thrower, result, controls), h('div', { class: 'side' }, board, recent)),
   );
 
   // ── Behaviour ──────────────────────────────────────────────
@@ -169,8 +177,9 @@ export function createPlayScreen(app: App): Screen {
     resultMain.textContent = '';
     resultSub.textContent = '';
     result.classList.remove('hit', 'miss');
-    await coin.flip(r.flip.result);
-    renderResult(r.flip.result, called);
+    if (coin) await coin.flip(r.flip.result as 'H' | 'T');
+    else await dice!.roll(r.flip.dice!);
+    renderResult(r.flip);
     renderBoard(true);
     renderStrip(true);
     busy = false;
@@ -180,10 +189,11 @@ export function createPlayScreen(app: App): Screen {
   async function startNew() {
     if (busy) return;
     if (game.flips.length > 0) {
+      const next = gameName({ mode, number: game.number + 1 });
       const ok = await app.confirm({
-        title: `Start game ${game.number + 1}?`,
-        body: `Game ${game.number} stays in History.`,
-        ok: `Start game ${game.number + 1}`,
+        title: `Start ${next.toLowerCase()}?`,
+        body: `${gameName(game)} stays in History.`,
+        ok: 'Start',
       });
       if (!ok) return;
     }
@@ -193,13 +203,17 @@ export function createPlayScreen(app: App): Screen {
     renderAll(true);
   }
 
-  function renderResult(res: Side, called: Side | null) {
-    resultMain.textContent = sideName(res);
-    result.classList.toggle('hit', called === res);
-    result.classList.toggle('miss', !!called && called !== res);
-    if (!called) resultSub.textContent = 'Free flip';
-    else if (called === res) resultSub.textContent = `Called ${sideName(called)}. Right.`;
-    else resultSub.textContent = `Called ${sideName(called)}. Wrong.`;
+  function renderResult(f: Flip) {
+    const mark = markOf(f);
+    if (f.dice) {
+      const t = f.dice[0] + f.dice[1];
+      resultMain.textContent = t === 7 ? 'Seven' : `${t}, ${f.result === 'U' ? 'under' : 'over'} 7`;
+    } else resultMain.textContent = sideName(f.result);
+    result.classList.toggle('hit', mark === 'hit');
+    result.classList.toggle('miss', mark === 'miss');
+    if (!f.call) resultSub.textContent = w.free;
+    else if (mark === 'push') resultSub.textContent = `Called ${sideName(f.call)}. A 7 doesn’t count.`;
+    else resultSub.textContent = `Called ${sideName(f.call)}. ${mark === 'hit' ? 'Right' : 'Wrong'}.`;
   }
 
   /** Pass the call being flipped while the coin is in the air. */
@@ -210,9 +224,9 @@ export function createPlayScreen(app: App): Screen {
     slider.setDisabled(flipping);
     flipBtn.disabled = flipping;
     flipBtn.classList.toggle('scored', !!c);
-    flipLabel.textContent = flipping ? 'Flipping…' : 'Flip';
-    if (flipping) flipSub.textContent = c ? `Called ${sideName(c)}` : 'Free flip';
-    else flipSub.textContent = c ? 'Scored' : 'Free flip';
+    flipLabel.textContent = flipping ? w.flipping : w.Flip;
+    if (flipping) flipSub.textContent = c ? `Called ${sideName(c)}` : w.free;
+    else flipSub.textContent = c ? 'Scored' : w.free;
   }
 
   function renderBoard(animate: boolean) {
@@ -221,7 +235,8 @@ export function createPlayScreen(app: App): Screen {
     const iv = v.interval;
     rateMatrix.setText(iv ? pct(iv.rate) : '--', { animate });
     countText.textContent = s.calls ? `${s.hits} of ${s.calls} right` : 'Hit rate';
-    freeText.textContent = s.free ? `${s.free} free ${s.free === 1 ? 'flip' : 'flips'}` : '';
+    freeText.textContent = s.free ? `${s.free} free ${s.free === 1 ? w.flip : w.flips}` : '';
+    pushText.textContent = s.pushes ? `${s.pushes} called ${s.pushes === 1 ? '7' : '7s'}, not scored` : '';
 
     const bits = new Array<boolean>(RANGE_COLS * 3).fill(false);
     if (iv) {
@@ -239,7 +254,7 @@ export function createPlayScreen(app: App): Screen {
     sumCount.textContent = s.calls ? `${s.hits} of ${s.calls} right` : '';
 
     verdictHead.textContent = v.headline;
-    verdictDetail.textContent = v.detail;
+    verdictDetail.textContent = v.kind === 'empty' ? `Only called ${w.flips} count.` : v.detail;
     board.dataset.verdict = v.kind;
     hint.textContent = hintFor(s.hits, s.calls, v);
     srScore.textContent = iv
@@ -251,14 +266,16 @@ export function createPlayScreen(app: App): Screen {
     clear(stripList);
     const flips = game.flips.slice(-STRIP_MAX);
     if (!flips.length) {
-      stripList.append(h('li', { class: 'strip-empty' }, 'No flips yet.'));
+      stripList.append(h('li', { class: 'strip-empty' }, `No ${w.flips} yet.`));
       return;
     }
     const offset = game.flips.length - flips.length;
     flips.forEach((f, i) => {
-      const mark = f.call ? (f.call === f.result ? 'hit' : 'miss') : 'free';
-      const label = `Flip ${offset + i + 1}: ${sideName(f.result)}${f.call ? `, called ${sideName(f.call)}, ${mark === 'hit' ? 'right' : 'wrong'}` : ', free flip'}`;
-      const li = h('li', { class: `strip-item ${mark}`, title: label, 'aria-label': label }, disc(f.result), h('span', { class: 'mark', 'aria-hidden': 'true' }, mark === 'hit' ? '✓' : mark === 'miss' ? '×' : ''));
+      const mark = markOf(f);
+      const what = f.dice ? `${f.dice[0]} and ${f.dice[1]}, total ${f.dice[0] + f.dice[1]}` : sideName(f.result);
+      const how = mark === 'free' ? `, ${w.free.toLowerCase()}` : mark === 'push' ? `, called ${sideName(f.call!)}, not scored` : `, called ${sideName(f.call!)}, ${mark === 'hit' ? 'right' : 'wrong'}`;
+      const label = `${w.Flip} ${offset + i + 1}: ${what}${how}`;
+      const li = h('li', { class: `strip-item ${mark}`, title: label, 'aria-label': label }, resultMarker(f, mode), h('span', { class: 'mark', 'aria-hidden': 'true' }, markSymbol(mark)));
       if (animateLast && i === flips.length - 1) li.classList.add('fresh');
       stripList.append(li);
     });
@@ -266,10 +283,11 @@ export function createPlayScreen(app: App): Screen {
   }
 
   function renderAll(animate: boolean) {
-    gameLabel.textContent = `Game ${game.number}`;
+    gameLabel.textContent = gameName(game);
     const last = game.flips.at(-1);
-    coin.show(last?.result ?? 'H');
-    if (last && !resultMain.textContent) renderResult(last.result, last.call);
+    if (coin) coin.show((last?.result as 'H' | 'T') ?? 'H');
+    else dice!.show(last?.dice ?? [3, 4]);
+    if (last && !resultMain.textContent) renderResult(last);
     if (!last) {
       result.classList.remove('hit', 'miss');
       resultMain.textContent = '';
@@ -284,9 +302,9 @@ export function createPlayScreen(app: App): Screen {
     if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
     if (document.querySelector('dialog[open]') || document.querySelector('.tour')) return;
     const k = e.key.toLowerCase();
-    if (k === 'h' || k === 't') {
+    if (keyFor[k]) {
       e.preventDefault();
-      call(k === 'h' ? 'H' : 'T');
+      call(keyFor[k]);
     } else if (k === ' ' || k === 'enter') {
       // Let a focused button handle its own Enter/Space.
       if ((e.target as HTMLElement)?.closest('button, a, input')) return;
@@ -298,13 +316,14 @@ export function createPlayScreen(app: App): Screen {
   return {
     el,
     enter() {
+      app.store.setMode(mode);
       const cur = app.store.ensureCurrent();
       const changed = cur.id !== game.id;
       game = cur;
       if (changed) resultMain.textContent = '';
       renderAll(true);
       document.addEventListener('keydown', onKey);
-      app.maybeStartTutorial();
+      app.maybeStartTutorial(mode);
     },
     leave() {
       document.removeEventListener('keydown', onKey);

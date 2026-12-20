@@ -1,0 +1,164 @@
+/*
+ * Dice mode. Same table, same roles:
+ *   Over 7  = brass (lit), like Heads
+ *   Under 7 = black chip with brass edge, like Tails
+ *   7       = cream outline only, because it isn't scored
+ * The dice are red casino dice with white pips, like the ones on a real table.
+ */
+
+:root { --die: calc(var(--coin) * 0.62); --die-red: #b8222b; }
+
+/* ── Flat die face (title page icon, and each side of the cube) ── */
+
+.die-face {
+  display: inline-grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  width: 1em;
+  height: 1em;
+  padding: 0.12em;
+  gap: 0.02em;
+  border-radius: 0.12em;
+  background: var(--die-red);
+  box-shadow: inset 0 0 0 0.03em rgba(0, 0, 0, 0.25);
+  flex: none;
+}
+.die-face i { border-radius: 50%; }
+.die-face i.pip {
+  width: 70%;
+  height: 70%;
+  place-self: center;
+  background: #fbf6ea;
+  box-shadow: inset 0 0.02em 0.03em rgba(0, 0, 0, 0.35);
+}
+
+/* ── The 3D dice ───────────────────────────────────────────── */
+
+.dice-stage {
+  position: relative;
+  height: calc(var(--die) + 70px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--die) * 0.45);
+  perspective: 900px;
+  z-index: 2;
+  order: 2;
+}
+.die-slot { position: relative; width: var(--die); height: var(--die); }
+.die-toss,
+.die-tilt,
+.die {
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+/* A slight view from above, so the dice read as cubes and the front face stays the result. */
+.die-tilt { transform: rotateX(-9deg) rotateY(11deg); }
+.die-slot + .die-slot .die-tilt { transform: rotateX(-9deg) rotateY(-11deg); }
+.die { position: relative; }
+.die-side {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+}
+.die-side .die-face {
+  font-size: var(--die);
+  display: grid;
+  border-radius: 0.07em;
+  /* Edge shading so neighbouring faces read as a solid cube. */
+  box-shadow: inset 0 0 0 0.02em #7d141b, inset 0 0 0.08em rgba(0, 0, 0, 0.35);
+}
+.die-shadow {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: calc(var(--die) * -0.2);
+  height: calc(var(--die) * 0.16);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 20, 10, 0.9), transparent);
+  opacity: 0.6;
+}
+
+@media (max-width: 599px) {
+  .dice-stage { height: auto; min-height: calc(var(--die) + 44px); flex: 1 1 auto; }
+}
+
+/* ── Result tiles (strips, history, log) ───────────────────── */
+
+.tile {
+  display: inline-grid;
+  place-items: center;
+  width: 1em;
+  height: 1em;
+  flex: none;
+  border-radius: 0.14em;
+}
+.tile-num {
+  font-family: var(--font-print);
+  font-size: 0.62em;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.tile-O { background: var(--brass); color: #2a1d06; }
+.tile-U { background: #0f0e0c; color: var(--brass); box-shadow: inset 0 0 0 0.07em var(--brass); }
+.tile-S { background: transparent; color: var(--chalk); box-shadow: inset 0 0 0 0.07em rgba(243, 236, 218, 0.7); }
+.strip-item .tile { font-size: 20px; }
+.mini-strip .tile { font-size: 16px; display: grid; }
+.log .tile { font-size: 18px; }
+.strip-item.free .tile,
+.mini-strip .free .tile { opacity: 0.5; }
+.strip-item.fresh .tile { animation: pop 300ms cubic-bezier(.2, .9, .3, 1.4); }
+
+/* Bet boxes on the dice table: two words, so a little smaller on phones. */
+@media (max-width: 599px) {
+  .play-dice .cs-label { font-size: 1.1rem; letter-spacing: 0.05em; }
+}
+
+/* ── Title page: pick the game ─────────────────────────────── */
+
+.mode-picker {
+  width: 100%;
+  margin: 6px 0 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.mode-option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  padding: 12px 16px;
+  border: 2px solid rgba(243, 236, 218, 0.55);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: border-color 160ms, background-color 160ms, color 160ms;
+}
+.mode-option:hover { border-color: rgba(243, 236, 218, 0.85); }
+.mode-option:has(input:checked) {
+  border-color: var(--brass);
+  background: rgba(240, 191, 63, 0.1);
+}
+.mode-option:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
+.mode-icon { display: flex; flex: none; }
+.mode-icon .disc { font-size: 34px; }
+.mode-dice { display: flex; gap: 5px; }
+.mode-dice .die-face { font-size: 26px; }
+.mode-dice .die-face:first-child { transform: rotate(-8deg); }
+.mode-dice .die-face:last-child { transform: rotate(6deg) translateY(4px); }
+.mode-text { display: grid; line-height: 1.2; min-width: 0; }
+.mode-name {
+  font-family: var(--font-print);
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--chalk);
+}
+.mode-option:has(input:checked) .mode-name { color: var(--brass); }
+.mode-desc { color: var(--ink-2); font-size: 0.95rem; }
+
+@media (max-width: 420px) {
+  .mode-option { flex-direction: column; align-items: flex-start; gap: 10px; padding: 12px 14px; }
+}

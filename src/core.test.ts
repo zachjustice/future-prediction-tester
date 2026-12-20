@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { flipCoin } from './rng';
+import { diceOutcome, flipCoin, rollDie } from './rng';
 import { betaCdf, callsToProve, exactInterval, longestRun, verdict } from './stats';
-import { flip, newGame, score, setCall, toggleCall } from './game';
+import { flip, markOf, newGame, score, setCall, toggleCall } from './game';
 import { parseSave, Store, type KV } from './store';
 
 describe('flipCoin', () => {
@@ -82,16 +82,16 @@ describe('longestRun', () => {
 
 describe('game', () => {
   it('scores only called flips and records call changes', () => {
-    let g = newGame(1, 0);
-    g = flip(g, () => 'H', 1).game; // free flip
+    let g = newGame(1, 'coin', 0);
+    g = flip(g, () => ({ result: 'H' }), 1).game; // free flip
     g = toggleCall(g, 'H');
     g = toggleCall(g, 'T'); // changed mind
-    let r = flip(g, () => 'T', 2);
+    let r = flip(g, () => ({ result: 'T' }), 2);
     expect(r.flip).toEqual({ result: 'T', call: 'T', at: 2, callChanges: 2 });
     g = r.game;
     expect(g.pendingCall).toBeNull();
     g = toggleCall(g, 'H');
-    g = flip(g, () => 'T', 3).game;
+    g = flip(g, () => ({ result: 'T' }), 3).game;
     const s = score(g);
     expect(s).toMatchObject({ calls: 2, hits: 1, free: 1, total: 3, longestHitStreak: 1, currentHitStreak: 0 });
   });
@@ -120,7 +120,7 @@ describe('store', () => {
     const kv = memory();
     const s = new Store(kv);
     const g1 = s.ensureCurrent();
-    s.update(flip(toggleCall(g1, 'H'), () => 'H').game);
+    s.update(flip(toggleCall(g1, 'H'), () => ({ result: 'H' })).game);
     const g2 = s.startNew();
     expect(g2.number).toBe(2);
     const reloaded = new Store(kv);
@@ -133,11 +133,76 @@ describe('store', () => {
   it('survives corrupt data and imports exports', () => {
     expect(parseSave('{nope').games).toEqual([]);
     const a = new Store(memory());
-    a.update(flip(a.ensureCurrent(), () => 'T').game);
+    a.update(flip(a.ensureCurrent(), () => ({ result: 'T' })).game);
     const b = new Store(memory());
     b.ensureCurrent();
     expect(b.importJSON(a.exportJSON())).toBe(1);
     expect(b.importJSON(a.exportJSON())).toBe(0);
     expect(() => b.importJSON('{"hello":1}')).toThrow();
+  });
+});
+
+describe('dice', () => {
+  it('rolls fair dice with rejection sampling', () => {
+    const seq = [0xffffffff, 0]; // the first value is in the biased tail and is redrawn
+    expect(rollDie((b) => ((b[0] = seq.shift()!), b))).toBe(1);
+    const counts = [0, 0, 0, 0, 0, 0];
+    const n = 60_000;
+    for (let i = 0; i < n; i++) counts[rollDie() - 1]++;
+    const sd = Math.sqrt(n * (1 / 6) * (5 / 6));
+    for (const c of counts) expect(Math.abs(c - n / 6)).toBeLessThan(5 * sd);
+  });
+
+  it('splits 36 combinations into 15 under, 6 sevens, 15 over', () => {
+    const tally: Record<string, number> = { U: 0, S: 0, O: 0 };
+    for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) tally[diceOutcome([a, b])]++;
+    expect(tally).toEqual({ U: 15, S: 6, O: 15 });
+  });
+
+  it('treats a called 7 as a push that is neither scored nor breaks a streak', () => {
+    let g = newGame(1, 'dice', 0);
+    const roll = (dice: [number, number]) => () => ({ result: diceOutcome(dice), dice });
+    g = flip(setCall(g, 'O'), roll([5, 4]), 1).game; // 9, right
+    g = flip(setCall(g, 'O'), roll([3, 4]), 2).game; // 7, push
+    g = flip(setCall(g, 'O'), roll([6, 6]), 3).game; // 12, right
+    g = flip(g, roll([1, 1]), 4).game; // free roll
+    g = flip(setCall(g, 'U'), roll([6, 2]), 5).game; // 8, wrong
+    expect(g.flips[1]).toMatchObject({ result: 'S', dice: [3, 4], call: 'O' });
+    expect(markOf(g.flips[1])).toBe('push');
+    expect(score(g)).toMatchObject({ calls: 3, hits: 2, pushes: 1, free: 1, total: 5, longestHitStreak: 2, currentHitStreak: 0 });
+  });
+
+  it('keeps a game in progress for each mode, numbered separately', () => {
+    const map = new Map<string, string>();
+    const kv: KV = { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => void map.set(k, v) };
+    const s = new Store(kv);
+    const coin = s.ensureCurrent();
+    s.update(flip(coin, () => ({ result: 'H' })).game);
+    s.setMode('dice');
+    const dice = s.ensureCurrent();
+    expect(dice).toMatchObject({ mode: 'dice', number: 1 });
+    s.update(flip(setCall(dice, 'U'), () => ({ result: 'U', dice: [1, 2] })).game);
+    const r = new Store(kv);
+    expect(r.mode).toBe('dice');
+    expect(r.current?.id).toBe(dice.id);
+    expect(r.currentFor('coin')?.id).toBe(coin.id);
+  });
+
+  it('reads saves from the coin-only version', () => {
+    const v1 = JSON.stringify({
+      version: 1,
+      currentId: 'a',
+      tutorialDone: true,
+      games: [{ id: 'a', number: 3, startedAt: 1, endedAt: null, flips: [{ result: 'H', call: 'T', at: 2 }], pendingCall: null }],
+    });
+    const d = parseSave(v1);
+    expect(d.games[0].mode).toBe('coin');
+    expect(d.current).toEqual({ coin: 'a', dice: null });
+    expect(d.tutorialDone).toEqual({ coin: true, dice: false });
+  });
+
+  it('rejects dice games with impossible rolls', () => {
+    const bad = JSON.stringify({ version: 2, games: [{ id: 'x', mode: 'dice', number: 1, startedAt: 1, flips: [{ result: 'U', call: null, at: 2, dice: [0, 9] }] }] });
+    expect(parseSave(bad).games).toEqual([]);
   });
 });

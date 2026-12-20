@@ -1,3 +1,4 @@
+import type { Mode } from './rng';
 import type { Store } from './store';
 
 export interface Screen {
@@ -19,6 +20,6 @@ export interface App {
   go(hash: string): void;
   openRules(): void;
   confirm(opts: ConfirmOptions): Promise<boolean>;
-  maybeStartTutorial(): void;
-  startTutorial(): void;
+  maybeStartTutorial(mode: Mode): void;
+  startTutorial(mode: Mode): void;
 }

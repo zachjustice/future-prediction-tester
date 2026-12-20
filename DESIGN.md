@@ -4,7 +4,9 @@ Hot Hand looks like a real gaming table: green baize felt, a padded leather rail
 
 **The coin is a casino token.** Heads is the brass side, Tails is a black chip with brass edge inserts. That mapping carries through everywhere a side appears (the call switch, the recent flips strip, the history log), so no extra legend is needed. Small side markers are mini tokens with the letter inside.
 
-The base styles live in `src/styles.css`. The table theme is layered on top in `src/casino.css`.
+**The dice are red casino dice** with white pips. Over 7 takes the brass role (like Heads), Under 7 the black chip with a brass edge (like Tails), and a 7 is a cream outline only, because it isn't scored. Result tiles in strips and logs show the total in those colors. The bet boxes read UNDER 7 and OVER 7 in the same uppercase table print.
+
+The base styles live in `src/styles.css`. The table theme is layered on top in `src/casino.css`, and dice mode in `src/dice.css`.
 
 ## Rules for this project
 
@@ -28,6 +30,7 @@ The base styles live in `src/styles.css`. The table theme is layered on top in `
 **Motion** (every animation reports something that happened)
 - Dots flip edge-on in a left-to-right wave when a value changes.
 - The token tosses (rise, tumble around its horizontal axis, small bounce) in about 0.95 s, then the result and score update.
+- The dice toss the same way in about 1 s, tumbling on two axes and landing on the rolled faces, the second die a beat behind the first.
 - The call chip slides between the bet boxes.
 - `prefers-reduced-motion` turns flips into instant changes and the toss into a short fade.
 

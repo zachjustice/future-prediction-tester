@@ -1,7 +1,8 @@
 import { append, clear, disc, h, icons } from './dom';
 import { DotMatrix } from './dotmatrix';
-import { score, type Game } from './game';
-import { sideName } from './rng';
+import { gameName, markOf, score, type Flip, type Game } from './game';
+import { markSymbol, resultMarker } from './markers';
+import { sideName, words } from './rng';
 import { verdict } from './stats';
 import type { App, Screen } from './app';
 
@@ -13,19 +14,16 @@ const fmtDate = (t: number) =>
 function miniStrip(g: Game, max: number): HTMLElement {
   const ol = h('ol', { class: 'mini-strip', 'aria-hidden': 'true' });
   const shown = g.flips.slice(-max);
-  for (const f of shown) {
-    const mark = f.call ? (f.call === f.result ? 'hit' : 'miss') : 'free';
-    ol.append(h('li', { class: mark }, disc(f.result)));
-  }
+  for (const f of shown) ol.append(h('li', { class: markOf(f) }, resultMarker(f, g.mode)));
   if (g.flips.length > max) ol.prepend(h('li', { class: 'more' }, `+${g.flips.length - max}`));
   return ol;
 }
 
 export function createHistoryScreen(app: App): Screen {
   const body = h('div', { class: 'history-body' });
-  const backBtn = h('button', { class: 'icon-btn', type: 'button', html: icons.back, onclick: () => history.length > 1 ? history.back() : app.go('#/play') }, h('span', { class: 'icon-label' }, 'Back'));
+  const backBtn = h('button', { class: 'icon-btn', type: 'button', html: icons.back, onclick: () => history.length > 1 ? history.back() : app.go('#/') }, h('span', { class: 'icon-label' }, 'Back'));
   const heading = h('h1', { class: 'history-title' }, 'History');
-  const top = h('header', { class: 'topbar' }, backBtn, heading, h('a', { class: 'btn btn-quiet', href: '#/play' }, 'Play'));
+  const top = h('header', { class: 'topbar' }, backBtn, heading, h('a', { class: 'btn btn-quiet', href: '#/' }, 'Play'));
   const el = h('main', { class: 'screen history' }, top, body);
 
   function list() {
@@ -33,8 +31,8 @@ export function createHistoryScreen(app: App): Screen {
     backBtn.setAttribute('aria-label', 'Back');
     clear(body);
     const games = app.store.data.games
-      .filter((g) => g.flips.length > 0 || g.id === app.store.data.currentId)
-      .sort((a, b) => b.number - a.number);
+      .filter((g) => g.flips.length > 0 || app.store.isCurrent(g))
+      .sort((a, b) => b.startedAt - a.startedAt);
 
     const status = h('p', { class: 'io-status', 'aria-live': 'polite' });
     const fileInput = h('input', { type: 'file', accept: 'application/json,.json', class: 'sr-only', tabindex: '-1' });
@@ -58,7 +56,8 @@ export function createHistoryScreen(app: App): Screen {
       for (const g of games) {
         const s = score(g);
         const v = verdict(s.hits, s.calls);
-        const isCurrent = g.id === app.store.data.currentId;
+        const isCurrent = app.store.isCurrent(g);
+        const w = words(g.mode);
         ul.append(
           h(
             'li',
@@ -69,7 +68,7 @@ export function createHistoryScreen(app: App): Screen {
               h(
                 'div',
                 { class: 'row-head' },
-                h('span', { class: 'row-title' }, `Game ${g.number}`),
+                h('span', { class: 'row-title' }, gameName(g)),
                 isCurrent ? h('span', { class: 'row-current' }, 'In progress') : null,
                 h('span', { class: 'row-date' }, fmtDate(g.startedAt)),
               ),
@@ -78,7 +77,7 @@ export function createHistoryScreen(app: App): Screen {
                 { class: 'row-score' },
                 s.calls ? h('strong', null, pct(s.hits / s.calls)) : h('strong', null, '–'),
                 s.calls ? ` ${s.hits} of ${s.calls} right` : ' No calls',
-                h('span', { class: `row-verdict v-${v.kind}` }, v.kind === 'empty' ? `${s.free} free ${s.free === 1 ? 'flip' : 'flips'}` : v.headline),
+                h('span', { class: `row-verdict v-${v.kind}` }, v.kind === 'empty' ? `${s.free + s.pushes} ${s.free + s.pushes === 1 ? w.flip : w.flips}, none scored` : v.headline),
               ),
               miniStrip(g, 32),
             ),
@@ -97,6 +96,7 @@ export function createHistoryScreen(app: App): Screen {
           'div',
           { class: 'io-actions' },
           h('button', { class: 'btn btn-quiet', type: 'button', html: icons.download, onclick: exportAll, disabled: !games.some((g) => g.flips.length) }, h('span', null, 'Export')),
+          h('button', { class: 'btn btn-quiet', type: 'button', onclick: () => void copyAll(status), disabled: !games.some((g) => g.flips.length) }, 'Copy'),
           h('button', { class: 'btn btn-quiet', type: 'button', html: icons.upload, onclick: () => fileInput.click() }, h('span', null, 'Import')),
           fileInput,
         ),
@@ -114,6 +114,15 @@ export function createHistoryScreen(app: App): Screen {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
+  async function copyAll(status: HTMLElement) {
+    try {
+      await navigator.clipboard.writeText(app.store.exportJSON());
+      status.textContent = 'Copied.';
+    } catch {
+      status.textContent = 'Copying isn’t allowed here.';
+    }
+  }
+
   function detail(id: string) {
     const g = app.store.data.games.find((x) => x.id === id);
     clear(body);
@@ -124,8 +133,10 @@ export function createHistoryScreen(app: App): Screen {
     }
     const s = score(g);
     const v = verdict(s.hits, s.calls);
-    const isCurrent = g.id === app.store.data.currentId;
-    heading.textContent = `Game ${g.number}`;
+    const isCurrent = app.store.isCurrent(g);
+    const w = words(g.mode);
+    const dice = g.mode === 'dice';
+    heading.textContent = gameName(g);
     backBtn.setAttribute('aria-label', 'Back');
 
     const rate = new DotMatrix(23, 7, 'rate rate-small');
@@ -144,9 +155,10 @@ export function createHistoryScreen(app: App): Screen {
 
     // Full sequence of discs.
     const seq = h('ol', { class: 'sequence' });
+    const resultText = (f: Flip) => (f.dice ? `${f.dice[0]} + ${f.dice[1]}` : sideName(f.result));
     g.flips.forEach((f, i) => {
-      const mark = f.call ? (f.call === f.result ? 'hit' : 'miss') : 'free';
-      seq.append(h('li', { class: `strip-item ${mark}`, title: `Flip ${i + 1}: ${sideName(f.result)}` }, disc(f.result), h('span', { class: 'mark' }, mark === 'hit' ? '✓' : mark === 'miss' ? '×' : '')));
+      const mark = markOf(f);
+      seq.append(h('li', { class: `strip-item ${mark}`, title: `${w.Flip} ${i + 1}: ${resultText(f)}` }, resultMarker(f, g.mode), h('span', { class: 'mark' }, markSymbol(mark))));
     });
 
     // Flip-by-flip log.
@@ -154,18 +166,19 @@ export function createHistoryScreen(app: App): Screen {
     let hits = 0;
     let calls = 0;
     g.flips.forEach((f, i) => {
-      if (f.call) {
+      const mark = markOf(f);
+      if (mark === 'hit' || mark === 'miss') {
         calls++;
-        if (f.call === f.result) hits++;
+        if (mark === 'hit') hits++;
       }
-      const outcome = !f.call ? 'Free flip' : f.call === f.result ? 'Right' : 'Wrong';
+      const outcome = { free: w.free, push: 'Not scored', hit: 'Right', miss: 'Wrong' }[mark];
       rows.push(
         h(
           'tr',
-          { class: !f.call ? 'free' : f.call === f.result ? 'hit' : 'miss' },
+          { class: mark === 'push' ? 'free' : mark },
           h('td', { class: 'num' }, String(i + 1)),
-          h('td', null, f.call ? h('span', { class: 'cell-side' }, disc(f.call), sideName(f.call)) : h('span', { class: 'muted' }, '—'), f.callChanges > 1 ? h('small', { class: 'changed', title: 'Call changed before flipping' }, ` changed ${f.callChanges - 1}×`) : null),
-          h('td', null, h('span', { class: 'cell-side' }, disc(f.result), sideName(f.result))),
+          h('td', null, f.call ? h('span', { class: 'cell-side' }, dice ? null : disc(f.call as 'H' | 'T'), sideName(f.call)) : h('span', { class: 'muted' }, '—'), f.callChanges > 1 ? h('small', { class: 'changed', title: `Call changed before ${dice ? 'rolling' : 'flipping'}` }, ` changed ${f.callChanges - 1}×`) : null),
+          h('td', null, h('span', { class: 'cell-side' }, resultMarker(f, g.mode), resultText(f))),
           h('td', { class: 'outcome' }, outcome),
           h('td', { class: 'num' }, calls ? `${hits}/${calls}` : '–'),
           h('td', { class: 'num time' }, new Date(f.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' })),
@@ -186,24 +199,27 @@ export function createHistoryScreen(app: App): Screen {
           h('p', { class: 'count' }, s.calls ? `${s.hits} of ${s.calls} right` : 'No calls'),
           v.interval ? h('p', { class: 'detail-range' }, `Likely range ${pct(v.interval.low)}–${pct(v.interval.high)}`) : null,
           h('p', { class: `verdict-head v-${v.kind}` }, v.headline),
-          h('p', { class: 'verdict-detail' }, v.detail),
+          h('p', { class: 'verdict-detail' }, v.kind === 'empty' ? `Only called ${w.flips} count.` : v.detail),
         ),
       ),
       h(
         'dl',
         { class: 'stats' },
-        stat('Flips', s.total),
-        stat('Called', s.calls),
-        stat('Free flips', s.free),
+        stat(w.Flips, s.total),
+        stat('Scored', s.calls),
+        stat(`Free ${w.flips}`, s.free),
+        dice ? stat('Called 7s', s.pushes, 'Not scored.') : null,
         stat('Best hit streak', s.longestHitStreak),
-        stat('Longest same-side run', s.longestSideRun, 'Long runs are normal in random flips.'),
+        dice
+          ? stat('Longest run on one side', s.longestSideRun, 'Counting 7 as its own side.')
+          : stat('Longest same-side run', s.longestSideRun, 'Long runs are normal in random flips.'),
       ),
-      g.flips.length ? h('section', { class: 'detail-block' }, h('h2', null, 'Every flip'), seq) : null,
+      g.flips.length ? h('section', { class: 'detail-block' }, h('h2', null, `Every ${w.flip}`), seq) : null,
       g.flips.length
         ? h(
             'section',
             { class: 'detail-block' },
-            h('h2', null, 'Flip log'),
+            h('h2', null, `${w.Flip} log`),
             h(
               'div',
               { class: 'table-wrap' },
@@ -219,14 +235,14 @@ export function createHistoryScreen(app: App): Screen {
       h(
         'div',
         { class: 'detail-actions' },
-        isCurrent ? h('a', { class: 'btn btn-primary', href: '#/play' }, 'Continue') : null,
+        isCurrent ? h('a', { class: 'btn btn-primary', href: `#/play/${g.mode}` }, 'Continue') : null,
         h(
           'button',
           {
             class: 'btn btn-danger',
             type: 'button',
             onclick: async () => {
-              const ok = await app.confirm({ title: `Delete game ${g.number}?`, body: 'This can’t be undone.', ok: 'Delete', danger: true });
+              const ok = await app.confirm({ title: `Delete ${gameName(g).toLowerCase()}?`, body: 'This can’t be undone.', ok: 'Delete', danger: true });
               if (!ok) return;
               app.store.remove(g.id);
               app.go('#/history');

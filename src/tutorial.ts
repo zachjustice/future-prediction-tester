@@ -1,4 +1,5 @@
 import { h } from './dom';
+import type { Mode } from './rng';
 
 interface Step {
   target: string;
@@ -6,16 +7,28 @@ interface Step {
   text: string;
 }
 
-const STEPS: Step[] = [
-  { target: 'flip', title: 'Free flips', text: 'Flips without a call don’t count.' },
-  { target: 'calls', title: 'Call the next flip', text: 'Tap or slide to Heads or Tails. The middle is a free flip.' },
+const SHARED: Step[] = [
   { target: 'board', title: 'Your score', text: 'Hit rate and likely range. If the whole range is above 50%, you’re beating chance.' },
   { target: 'rules', title: 'Rules', text: 'How scoring works.' },
   { target: 'new', title: 'New game', text: 'Start fresh. Old games stay in History.' },
 ];
 
+const STEPS: Record<Mode, Step[]> = {
+  coin: [
+    { target: 'flip', title: 'Free flips', text: 'Flips without a call don’t count.' },
+    { target: 'calls', title: 'Call the next flip', text: 'Tap or slide to Heads or Tails. The middle is a free flip.' },
+    ...SHARED,
+  ],
+  dice: [
+    { target: 'flip', title: 'Free rolls', text: 'Rolls without a call don’t count.' },
+    { target: 'calls', title: 'Call the next roll', text: 'Under 7 or over 7. A 7 doesn’t count either way, so guessing gets 50%.' },
+    ...SHARED,
+  ],
+};
+
 /** Spotlight popovers over the play screen. Resolves when finished or skipped. */
-export function runTutorial(root: HTMLElement): Promise<void> {
+export function runTutorial(root: HTMLElement, mode: Mode): Promise<void> {
+  const steps = STEPS[mode];
   return new Promise((resolve) => {
     let i = 0;
     const spot = h('div', { class: 'tour-spot', 'aria-hidden': 'true' });
@@ -35,7 +48,7 @@ export function runTutorial(root: HTMLElement): Promise<void> {
     };
 
     function place() {
-      const el = targetEl(STEPS[i]);
+      const el = targetEl(steps[i]);
       if (!el) return;
       const r = el.getBoundingClientRect();
       const pad = 8;
@@ -56,16 +69,16 @@ export function runTutorial(root: HTMLElement): Promise<void> {
     }
 
     function go(n: number) {
-      if (n >= STEPS.length) return finish();
+      if (n >= steps.length) return finish();
       i = n;
-      const s = STEPS[i];
+      const s = steps[i];
       const el = targetEl(s);
       if (!el) return go(n + 1);
       el.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior });
-      count.textContent = `${i + 1} of ${STEPS.length}`;
+      count.textContent = `${i + 1} of ${steps.length}`;
       title.textContent = s.title;
       text.textContent = s.text;
-      next.textContent = i === STEPS.length - 1 ? 'Play' : 'Next';
+      next.textContent = i === steps.length - 1 ? 'Play' : 'Next';
       place();
       next.focus();
     }
