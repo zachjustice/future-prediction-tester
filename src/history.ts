@@ -41,7 +41,7 @@ export function createHistoryScreen(app: App): Screen {
       if (!file) return;
       try {
         const n = app.store.importJSON(await file.text());
-        status.textContent = n ? `Imported ${n} ${n === 1 ? 'game' : 'games'}.` : 'Nothing new to import.';
+        status.textContent = n ? `Imported ${n} ${n === 1 ? 'game' : 'games'}.` : 'No new games to import.';
         if (n) list();
       } catch (e) {
         status.textContent = (e as Error).message;
@@ -76,7 +76,7 @@ export function createHistoryScreen(app: App): Screen {
                 'p',
                 { class: 'row-score' },
                 s.calls ? h('strong', null, pct(s.hits / s.calls)) : h('strong', null, '–'),
-                s.calls ? ` ${s.hits} of ${s.calls} right` : ' No calls',
+                s.calls ? ` ${s.hits} of ${s.calls} correct` : ' No calls',
                 h('span', { class: `row-verdict v-${v.kind}` }, v.kind === 'empty' ? `${s.free + s.pushes} ${s.free + s.pushes === 1 ? w.flip : w.flips}, none scored` : v.headline),
               ),
               miniStrip(g, 32),
@@ -91,7 +91,7 @@ export function createHistoryScreen(app: App): Screen {
       h(
         'div',
         { class: 'io' },
-        h('p', { class: 'io-note' }, 'Games are saved in this browser only. Export to back them up or move them.'),
+        h('p', { class: 'io-note' }, 'Games are stored only in this browser. Export them to make a backup or move them to another device.'),
         h(
           'div',
           { class: 'io-actions' },
@@ -117,9 +117,9 @@ export function createHistoryScreen(app: App): Screen {
   async function copyAll(status: HTMLElement) {
     try {
       await navigator.clipboard.writeText(app.store.exportJSON());
-      status.textContent = 'Copied.';
+      status.textContent = 'Copied to clipboard.';
     } catch {
-      status.textContent = 'Copying isn’t allowed here.';
+      status.textContent = 'Couldn’t copy to the clipboard.';
     }
   }
 
@@ -171,7 +171,7 @@ export function createHistoryScreen(app: App): Screen {
         calls++;
         if (mark === 'hit') hits++;
       }
-      const outcome = { free: w.free, push: 'Not scored', hit: 'Right', miss: 'Wrong' }[mark];
+      const outcome = { free: w.free, push: 'Not scored', hit: 'Correct', miss: 'Incorrect' }[mark];
       rows.push(
         h(
           'tr',
@@ -196,10 +196,10 @@ export function createHistoryScreen(app: App): Screen {
         h(
           'div',
           null,
-          h('p', { class: 'count' }, s.calls ? `${s.hits} of ${s.calls} right` : 'No calls'),
-          v.interval ? h('p', { class: 'detail-range' }, `Likely range ${pct(v.interval.low)}–${pct(v.interval.high)}`) : null,
+          h('p', { class: 'count' }, s.calls ? `${s.hits} of ${s.calls} correct` : 'No calls'),
+          v.interval ? h('p', { class: 'detail-range' }, `95% range ${pct(v.interval.low)}–${pct(v.interval.high)}`) : null,
           h('p', { class: `verdict-head v-${v.kind}` }, v.headline),
-          h('p', { class: 'verdict-detail' }, v.kind === 'empty' ? `Only called ${w.flips} count.` : v.detail),
+          h('p', { class: 'verdict-detail' }, v.kind === 'empty' ? `Only called ${w.flips} are scored.` : v.detail),
         ),
       ),
       h(
@@ -211,10 +211,10 @@ export function createHistoryScreen(app: App): Screen {
         dice ? stat('Called 7s', s.pushes, 'Not scored.') : null,
         stat('Best hit streak', s.longestHitStreak),
         dice
-          ? stat('Longest run on one side', s.longestSideRun, 'Counting 7 as its own side.')
-          : stat('Longest same-side run', s.longestSideRun, 'Long runs are normal in random flips.'),
+          ? stat('Longest run on one side', s.longestSideRun, 'A 7 counts as its own side.')
+          : stat('Longest same-side run', s.longestSideRun, 'Long runs are common in random flips.'),
       ),
-      g.flips.length ? h('section', { class: 'detail-block' }, h('h2', null, `Every ${w.flip}`), seq) : null,
+      g.flips.length ? h('section', { class: 'detail-block' }, h('h2', null, `All ${w.flips}`), seq) : null,
       g.flips.length
         ? h(
             'section',
@@ -226,7 +226,7 @@ export function createHistoryScreen(app: App): Screen {
               h(
                 'table',
                 { class: 'log' },
-                h('thead', null, h('tr', null, h('th', { class: 'num' }, '#'), h('th', null, 'Your call'), h('th', null, 'Result'), h('th', null, 'Outcome'), h('th', { class: 'num' }, 'Score'), h('th', { class: 'num time' }, 'Time'))),
+                h('thead', null, h('tr', null, h('th', { class: 'num' }, '#'), h('th', null, 'Call'), h('th', null, 'Result'), h('th', null, 'Outcome'), h('th', { class: 'num' }, 'Score'), h('th', { class: 'num time' }, 'Time'))),
                 h('tbody', null, ...rows),
               ),
             ),

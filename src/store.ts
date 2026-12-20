@@ -178,7 +178,7 @@ export class Store {
   importJSON(raw: string): number {
     const incoming = parseSave(raw);
     if (!raw.includes('"version"') || incoming.games.length === 0) {
-      throw new Error('That file has no Hot Hand games in it.');
+      throw new Error('No Hot Hand games found in this file.');
     }
     const have = new Set(this.data.games.map((g) => g.id));
     let added = 0;

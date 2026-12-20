@@ -109,7 +109,7 @@ export function verdict(hits: number, calls: number): Verdict {
     return {
       kind: 'empty',
       headline: 'No calls yet',
-      detail: 'Only called flips count.',
+      detail: 'Only called flips are scored.',
       interval: null,
     };
   }
@@ -117,7 +117,7 @@ export function verdict(hits: number, calls: number): Verdict {
     return {
       kind: 'better',
       headline: 'Better than chance',
-      detail: `Even the low end, ${pct(iv.low)}, is above 50%.`,
+      detail: `The low end of your range, ${pct(iv.low)}, is above 50%.`,
       interval: iv,
     };
   }

@@ -8,20 +8,20 @@ interface Step {
 }
 
 const SHARED: Step[] = [
-  { target: 'board', title: 'Your score', text: 'Hit rate and likely range. If the whole range is above 50%, you’re beating chance.' },
+  { target: 'board', title: 'Your score', text: 'Hit rate and 95% range. If the whole range is above 50%, you’re beating chance.' },
   { target: 'rules', title: 'Rules', text: 'How scoring works.' },
-  { target: 'new', title: 'New game', text: 'Start fresh. Old games stay in History.' },
+  { target: 'new', title: 'New game', text: 'Starts a new game. Previous games are saved in History.' },
 ];
 
 const STEPS: Record<Mode, Step[]> = {
   coin: [
-    { target: 'flip', title: 'Free flips', text: 'Flips without a call don’t count.' },
-    { target: 'calls', title: 'Call the next flip', text: 'Tap or slide to Heads or Tails. The middle is a free flip.' },
+    { target: 'flip', title: 'Free flips', text: 'Flips without a call aren’t scored.' },
+    { target: 'calls', title: 'Call the next flip', text: 'Tap or drag to Heads or Tails. The middle position is a free flip.' },
     ...SHARED,
   ],
   dice: [
-    { target: 'flip', title: 'Free rolls', text: 'Rolls without a call don’t count.' },
-    { target: 'calls', title: 'Call the next roll', text: 'Under 7 or over 7. A 7 doesn’t count either way, so guessing gets 50%.' },
+    { target: 'flip', title: 'Free rolls', text: 'Rolls without a call aren’t scored.' },
+    { target: 'calls', title: 'Call the next roll', text: 'Under 7 or over 7. A total of 7 isn’t scored, so guessing averages 50%.' },
     ...SHARED,
   ],
 };

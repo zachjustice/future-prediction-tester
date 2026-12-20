@@ -82,7 +82,7 @@ export function createPlayScreen(app: App, mode: Mode): Screen {
       h(
         'div',
         { class: 'range-label' },
-        h('span', null, 'Likely range'),
+        h('span', null, '95% range'),
         h('button', { class: 'inline-help', type: 'button', 'aria-label': 'How the range works', onclick: () => app.openRules(), html: icons.help }),
         rangeValue,
       ),
@@ -91,7 +91,7 @@ export function createPlayScreen(app: App, mode: Mode): Screen {
         'div',
         { class: 'range-scale', 'aria-hidden': 'true' },
         h('span', null, '0%'),
-        h('span', { class: 'scale-mid' }, '50% = guessing'),
+        h('span', { class: 'scale-mid' }, '50% = chance'),
         h('span', null, '100%'),
       ),
     ),
@@ -192,7 +192,7 @@ export function createPlayScreen(app: App, mode: Mode): Screen {
       const next = gameName({ mode, number: game.number + 1 });
       const ok = await app.confirm({
         title: `Start ${next.toLowerCase()}?`,
-        body: `${gameName(game)} stays in History.`,
+        body: `${gameName(game)} will be saved in History.`,
         ok: 'Start',
       });
       if (!ok) return;
@@ -212,8 +212,8 @@ export function createPlayScreen(app: App, mode: Mode): Screen {
     result.classList.toggle('hit', mark === 'hit');
     result.classList.toggle('miss', mark === 'miss');
     if (!f.call) resultSub.textContent = w.free;
-    else if (mark === 'push') resultSub.textContent = `Called ${sideName(f.call)}. A 7 doesn’t count.`;
-    else resultSub.textContent = `Called ${sideName(f.call)}. ${mark === 'hit' ? 'Right' : 'Wrong'}.`;
+    else if (mark === 'push') resultSub.textContent = `Called ${sideName(f.call)}. A 7 isn’t scored.`;
+    else resultSub.textContent = `Called ${sideName(f.call)}. ${mark === 'hit' ? 'Correct' : 'Incorrect'}.`;
   }
 
   /** Pass the call being flipped while the coin is in the air. */
@@ -234,7 +234,7 @@ export function createPlayScreen(app: App, mode: Mode): Screen {
     const v: Verdict = verdict(s.hits, s.calls);
     const iv = v.interval;
     rateMatrix.setText(iv ? pct(iv.rate) : '--', { animate });
-    countText.textContent = s.calls ? `${s.hits} of ${s.calls} right` : 'Hit rate';
+    countText.textContent = s.calls ? `${s.hits} of ${s.calls} correct` : 'Hit rate';
     freeText.textContent = s.free ? `${s.free} free ${s.free === 1 ? w.flip : w.flips}` : '';
     pushText.textContent = s.pushes ? `${s.pushes} called ${s.pushes === 1 ? '7' : '7s'}, not scored` : '';
 
@@ -251,14 +251,14 @@ export function createPlayScreen(app: App, mode: Mode): Screen {
 
     sumRate.textContent = iv ? pct(iv.rate) : '--';
     sumVerdict.textContent = v.headline;
-    sumCount.textContent = s.calls ? `${s.hits} of ${s.calls} right` : '';
+    sumCount.textContent = s.calls ? `${s.hits} of ${s.calls} correct` : '';
 
     verdictHead.textContent = v.headline;
-    verdictDetail.textContent = v.kind === 'empty' ? `Only called ${w.flips} count.` : v.detail;
+    verdictDetail.textContent = v.kind === 'empty' ? `Only called ${w.flips} are scored.` : v.detail;
     board.dataset.verdict = v.kind;
     hint.textContent = hintFor(s.hits, s.calls, v);
     srScore.textContent = iv
-      ? `${s.hits} of ${s.calls} right, ${pct(iv.rate)}. Likely range ${pct(iv.low)} to ${pct(iv.high)}. ${v.headline}.`
+      ? `${s.hits} of ${s.calls} correct, ${pct(iv.rate)}. 95% range ${pct(iv.low)} to ${pct(iv.high)}. ${v.headline}.`
       : '';
   }
 
@@ -273,7 +273,7 @@ export function createPlayScreen(app: App, mode: Mode): Screen {
     flips.forEach((f, i) => {
       const mark = markOf(f);
       const what = f.dice ? `${f.dice[0]} and ${f.dice[1]}, total ${f.dice[0] + f.dice[1]}` : sideName(f.result);
-      const how = mark === 'free' ? `, ${w.free.toLowerCase()}` : mark === 'push' ? `, called ${sideName(f.call!)}, not scored` : `, called ${sideName(f.call!)}, ${mark === 'hit' ? 'right' : 'wrong'}`;
+      const how = mark === 'free' ? `, ${w.free.toLowerCase()}` : mark === 'push' ? `, called ${sideName(f.call!)}, not scored` : `, called ${sideName(f.call!)}, ${mark === 'hit' ? 'correct' : 'incorrect'}`;
       const label = `${w.Flip} ${offset + i + 1}: ${what}${how}`;
       const li = h('li', { class: `strip-item ${mark}`, title: label, 'aria-label': label }, resultMarker(f, mode), h('span', { class: 'mark', 'aria-hidden': 'true' }, markSymbol(mark)));
       if (animateLast && i === flips.length - 1) li.classList.add('fresh');
@@ -333,11 +333,11 @@ export function createPlayScreen(app: App, mode: Mode): Screen {
 
 function hintFor(hits: number, calls: number, v: Verdict): string {
   if (v.kind === 'empty') return '';
-  if (v.kind === 'better') return 'Guessers get here less than 1 time in 40.';
-  if (v.kind === 'worse') return 'Missing this much is as rare as hitting this much.';
+  if (v.kind === 'better') return 'Guessing alone gets a result this good less than 1 time in 40.';
+  if (v.kind === 'worse') return 'Guessing alone gets a result this poor less than 1 time in 40.';
   const need = callsToProve(hits, calls);
   if (need === null) return '';
-  if (need === Infinity) return 'At this rate, ruling out luck would take thousands of calls.';
+  if (need === Infinity) return 'At this hit rate, ruling out luck would take more than 20,000 calls.';
   const more = need - calls;
-  return `At ${Math.round((hits / calls) * 100)}%, about ${more} more ${more === 1 ? 'call' : 'calls'} would rule out luck.`;
+  return `At a steady ${Math.round((hits / calls) * 100)}%, about ${more} more ${more === 1 ? 'call' : 'calls'} would rule out luck.`;
 }

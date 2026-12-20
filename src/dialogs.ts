@@ -35,12 +35,12 @@ export function rulesDialog(mode: Mode, onReplayTutorial: () => void): void {
   const items = dice
     ? [
         h('li', null, 'Call ', h('strong', null, 'under 7'), ' or ', h('strong', null, 'over 7'), ', then roll two dice.'),
-        h('li', null, 'A ', h('strong', null, '7'), ' doesn’t count either way. It’s logged, not scored.'),
-        h('li', null, 'Under and over each come up in 15 of the 36 ways two dice can land. With 7s set aside, they’re even.'),
-        h('li', null, h('strong', null, 'Hit rate'), ' = calls right ÷ calls scored. Free rolls and 7s don’t count.'),
+        h('li', null, 'A ', h('strong', null, '7'), ' is logged but not scored.'),
+        h('li', null, 'Under and over each come up in 15 of the 36 possible rolls. With 7s excluded, each is exactly 50%.'),
+        h('li', null, h('strong', null, 'Hit rate'), ' = correct calls ÷ scored calls. Free rolls and 7s aren’t scored.'),
       ]
     : [
-        h('li', null, h('strong', null, 'Hit rate'), ' = calls right ÷ calls made. Free flips don’t count.'),
+        h('li', null, h('strong', null, 'Hit rate'), ' = correct calls ÷ scored calls. Free flips aren’t scored.'),
       ];
   const d = sheet(
     'rules-title',
@@ -50,16 +50,16 @@ export function rulesDialog(mode: Mode, onReplayTutorial: () => void): void {
       'ol',
       { class: 'rules' },
       ...items,
-      h('li', null, 'The ', h('strong', null, 'likely range'), ' is where your real hit rate falls, with 95% confidence. Fewer calls mean a wider range. It uses the exact Clopper-Pearson interval.'),
-      h('li', null, 'Guessing gets ', h('strong', null, '50%'), '. If your whole range is above 50%, you’re beating chance. If it includes 50%, it could be luck.'),
-      h('li', null, '13 of 20 and 65 of 100 are both 65%. Only 65 of 100 rules out luck.'),
-      h('li', null, 'Guessers clear the bar less than 1 game in 40. Over many games, expect a fluke.'),
+      h('li', null, 'The ', h('strong', null, '95% range'), ' shows where your true hit rate likely falls. Fewer calls give a wider range. It’s calculated with the exact Clopper-Pearson interval.'),
+      h('li', null, 'Guessing averages ', h('strong', null, '50%'), '. If your whole range is above 50%, you’re beating chance. If it includes 50%, your results could be luck.'),
+      h('li', null, '13 of 20 and 65 of 100 are both 65%, but only 65 of 100 rules out luck.'),
+      h('li', null, 'Pure guessing reaches “Better than chance” in fewer than 1 in 40 games. Over many games, that will occasionally happen by luck.'),
     ),
     dice ? h('h3', null, 'Why not 7 or more?') : null,
-    dice ? h('p', null, '7 or more comes up in 21 of 36 rolls, about 58%. Someone who always called it would look skilled without any skill.') : null,
+    dice ? h('p', null, 'A total of 7 or more comes up in 21 of 36 rolls, about 58%. Always calling it would score above 50% with no skill.') : null,
     h('h3', null, dice ? 'The dice' : 'The coin'),
-    h('p', null, dice ? 'Each die comes from your browser’s secure random number generator. Streaks don’t predict the next roll.' : 'Flips come from your browser’s secure random number generator. Streaks don’t predict the next flip.'),
-    h('div', { class: 'sheet-actions' }, h('button', { class: 'btn btn-quiet', type: 'button', onclick: () => (d.close(), onReplayTutorial()) }, 'Replay tutorial'), h('button', { class: 'btn btn-primary', type: 'button', onclick: () => d.close() }, 'Got it')),
+    h('p', null, dice ? 'Each die is rolled with your browser’s cryptographic random number generator. Past rolls have no effect on the next one.' : 'Each flip uses your browser’s cryptographic random number generator. Past flips have no effect on the next one.'),
+    h('div', { class: 'sheet-actions' }, h('button', { class: 'btn btn-quiet', type: 'button', onclick: () => (d.close(), onReplayTutorial()) }, 'Replay tutorial'), h('button', { class: 'btn btn-primary', type: 'button', onclick: () => d.close() }, 'Done')),
   );
   d.addEventListener('close', () => d.remove());
   d.showModal();

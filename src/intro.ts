@@ -6,8 +6,8 @@ import type { Mode } from './rng';
 import type { App, Screen } from './app';
 
 const COPY: Record<Mode, { sub: string; copy: string }> = {
-  coin: { sub: 'Can you call a coin flip?', copy: 'Call heads or tails, then flip. Your score shows if it’s skill or luck.' },
-  dice: { sub: 'Can you call a dice roll?', copy: 'Call over or under 7, then roll two dice. Your score shows if it’s skill or luck.' },
+  coin: { sub: 'Can you call a coin flip?', copy: 'Call heads or tails, then flip. Your score shows whether you’re beating chance.' },
+  dice: { sub: 'Can you call a dice roll?', copy: 'Call over or under 7, then roll two dice. Your score shows whether you’re beating chance.' },
 };
 
 export function createIntroScreen(app: App): Screen {
