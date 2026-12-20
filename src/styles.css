@@ -274,7 +274,63 @@ kbd {
   .stage { padding-top: 36px; }
 }
 
+/* Phones: the play screen fits one viewport. The coin takes whatever
+   height is left (svh = the viewport with browser toolbars showing). */
+@media (max-width: 599px) {
+  :root { --coin: clamp(72px, calc(100svh - 492px), 168px); }
+  .play {
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+  .play .topbar { min-height: 52px; }
+  .play-grid { flex: 1; gap: 10px; }
+  .coin-stage { height: auto; min-height: calc(var(--coin) + 20px); flex: 1 1 auto; }
+  .coin-shadow { bottom: auto; top: calc(50% + var(--coin) / 2 + 2px); }
+  .result { min-height: 0; }
+  .recent-head { margin-bottom: 6px; }
+}
+
 /* ── Board ────────────────────────────────────────────────── */
+
+.board-details { display: grid; gap: 16px; }
+.board-toggle { display: none; }
+
+/* Phones: the board collapses to one summary row, tap to see the range. */
+@media (max-width: 599px) {
+  .board { gap: 0; padding: 0; }
+  .board-toggle {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 60px;
+    padding: 8px 14px;
+    border: 0;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+  }
+  .board-details { padding: 14px 16px 16px; border-top: 1px solid var(--line); }
+  .board:not([data-expanded]) .board-details { display: none; }
+  .board[data-expanded] .sum-chevron { transform: rotate(180deg); }
+  /* Open, the full board says it all, so the row is just a header. */
+  .board[data-expanded] .board-toggle { min-height: 44px; }
+  .board[data-expanded] .sum-rate,
+  .board[data-expanded] .sum-text { display: none; }
+  .board[data-expanded] .sum-title { display: block; }
+}
+.sum-title { display: none; font-weight: 700; color: var(--ink-2); }
+.sum-rate { font-size: 1.9rem; font-weight: 850; line-height: 1; font-variant-numeric: tabular-nums; min-width: 2.6em; }
+.sum-text { display: grid; min-width: 0; line-height: 1.2; }
+.sum-verdict { font-weight: 800; font-size: 1.05rem; }
+.sum-count { color: var(--ink-2); font-size: 0.88rem; }
+.sum-count:empty { display: none; }
+.board[data-verdict='better'] .sum-verdict { color: var(--dot-on); }
+.board[data-verdict='empty'] .sum-verdict { color: var(--ink-2); }
+.sum-more { margin-left: auto; display: flex; align-items: center; gap: 2px; color: var(--ink-2); font-size: 0.88rem; font-weight: 650; flex: none; }
+.sum-chevron { display: grid; transition: transform 200ms; }
 
 .board {
   background: var(--housing);
@@ -731,4 +787,9 @@ kbd {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
+
+@media (max-width: 379px) {
+  .sum-more-label { display: none; }
+  .board-toggle { gap: 10px; }
 }

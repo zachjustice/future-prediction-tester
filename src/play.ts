@@ -46,9 +46,30 @@ export function createPlayScreen(app: App): Screen {
   const hint = h('p', { class: 'hint' });
   const srScore = h('p', { class: 'sr-only', 'aria-live': 'polite' });
 
-  const board = h(
-    'section',
-    { class: 'board', 'aria-label': 'Score', 'data-tour': 'board' },
+  // On phones the board collapses to one summary row so the whole screen fits.
+  let expanded = false;
+  const sumRate = h('span', { class: 'sum-rate' });
+  const sumVerdict = h('span', { class: 'sum-verdict' });
+  const sumCount = h('span', { class: 'sum-count' });
+  const sumMore = h('span', { class: 'sum-more-label' });
+  const toggle = h(
+    'button',
+    {
+      class: 'board-toggle',
+      type: 'button',
+      'aria-expanded': 'false',
+      'aria-controls': 'board-details',
+      onclick: () => setExpanded(!expanded),
+    },
+    h('span', { class: 'sum-title' }, 'Score'),
+    sumRate,
+    h('span', { class: 'sum-text' }, sumVerdict, sumCount),
+    h('span', { class: 'sum-more', 'aria-hidden': 'true' }, sumMore, h('span', { class: 'sum-chevron', html: icons.chevron })),
+  );
+
+  const details = h(
+    'div',
+    { class: 'board-details', id: 'board-details' },
     h('div', { class: 'board-top' }, rateMatrix.el, h('div', { class: 'board-counts' }, countText, freeText)),
     h(
       'div',
@@ -70,8 +91,17 @@ export function createPlayScreen(app: App): Screen {
       ),
     ),
     h('div', { class: 'verdict' }, verdictHead, verdictDetail, hint),
-    srScore,
   );
+
+  const board = h('section', { class: 'board', 'aria-label': 'Score', 'data-tour': 'board' }, toggle, details, srScore);
+
+  function setExpanded(open: boolean) {
+    expanded = open;
+    board.toggleAttribute('data-expanded', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    sumMore.textContent = open ? 'Less' : 'More';
+  }
+  setExpanded(false);
 
   // ── Coin and result ────────────────────────────────────────
   const coin = new Coin();
@@ -203,6 +233,10 @@ export function createPlayScreen(app: App): Screen {
     }
     rangeMatrix.setBits(bits, { animate, step: 8 });
     rangeValue.textContent = iv ? `${pct(iv.low)}–${pct(iv.high)}` : '';
+
+    sumRate.textContent = iv ? pct(iv.rate) : '--';
+    sumVerdict.textContent = v.headline;
+    sumCount.textContent = s.calls ? `${s.hits} of ${s.calls} right` : '';
 
     verdictHead.textContent = v.headline;
     verdictDetail.textContent = v.detail;

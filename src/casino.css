@@ -242,3 +242,23 @@ kbd { color: var(--ink-2); border-color: var(--line); }
 .coin-face .coin-glyph i { background: transparent; box-shadow: none; }
 .coin-H .coin-glyph i.on { background: #2a1d06; box-shadow: none; }
 .coin-T .coin-glyph i.on { background: var(--brass); box-shadow: 0 0 4px rgba(240, 191, 63, 0.5); }
+
+/* Collapsed score row on phones */
+.sum-rate { font-family: var(--font-print); font-weight: 800; font-size: 2.1rem; color: var(--chalk); }
+.sum-verdict { font-family: var(--font-print); font-weight: 700; font-size: 1.2rem; letter-spacing: 0.01em; }
+.sum-count { color: var(--ink-3); }
+.board[data-verdict='empty'] .sum-verdict { color: var(--ink-2); }
+.board-details { border-top-color: var(--line); }
+@media (max-width: 599px) {
+  .board { padding: 0; }
+}
+@media (max-width: 599px) {
+  .play .topbar { margin-bottom: 10px; }
+  .call-switch,
+  .cs-label { min-height: 54px; }
+  .flip { min-height: 60px; }
+  .flip-label { font-size: 1.5rem; }
+  .result-main { font-size: 1.7rem; }
+  .recent { padding-top: 10px; }
+}
+.sum-title { font-family: var(--font-print); font-size: 1.1rem; letter-spacing: 0.02em; }
