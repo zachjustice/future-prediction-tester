@@ -37,7 +37,7 @@ export function rulesDialog(onReplayTutorial: () => void): void {
     h(
       'ol',
       { class: 'rules' },
-      h('li', null, h('strong', null, 'Hit rate'), ' = calls right ÷ calls made. Practice flips don’t count.'),
+      h('li', null, h('strong', null, 'Hit rate'), ' = calls right ÷ calls made. Free flips don’t count.'),
       h('li', null, 'The ', h('strong', null, 'likely range'), ' is where your real hit rate falls, with 95% confidence. Fewer calls mean a wider range. It uses the exact Clopper-Pearson interval.'),
       h('li', null, 'Guessing gets ', h('strong', null, '50%'), '. If your whole range is above 50%, you’re beating chance. If it includes 50%, it could be luck.'),
       h('li', null, '13 of 20 and 65 of 100 are both 65%. Only 65 of 100 rules out luck.'),

@@ -7,8 +7,8 @@ interface Step {
 }
 
 const STEPS: Step[] = [
-  { target: 'flip', title: 'Practice', text: 'Flips without a call don’t count.' },
-  { target: 'calls', title: 'Call the next flip', text: 'Pick Heads or Tails, then flip. Tap again to undo.' },
+  { target: 'flip', title: 'Free flips', text: 'Flips without a call don’t count.' },
+  { target: 'calls', title: 'Call the next flip', text: 'Tap or slide to Heads or Tails. The middle is a free flip.' },
   { target: 'board', title: 'Your score', text: 'Hit rate and likely range. If the whole range is above 50%, you’re beating chance.' },
   { target: 'rules', title: 'Rules', text: 'How scoring works.' },
   { target: 'new', title: 'New game', text: 'Start fresh. Old games stay in History.' },

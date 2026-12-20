@@ -3,7 +3,7 @@ import { longestRun } from './stats';
 
 export interface Flip {
   result: Side;
-  /** The player's call for this flip, or null for a practice flip. */
+  /** The player's call for this flip, or null for a free flip. */
   call: Side | null;
   at: number;
   /** How many times the call was set or changed before this flip. */
@@ -35,7 +35,13 @@ export function newGame(number: number, now = Date.now()): Game {
 /** Set the call for the next flip. Choosing the current call again clears it. */
 export function toggleCall(game: Game, side: Side): Game {
   const next = game.pendingCall === side ? null : side;
-  return { ...game, pendingCall: next, pendingChanges: game.pendingChanges + 1 };
+  return setCall(game, next);
+}
+
+/** Set the call for the next flip, or null for a free flip. */
+export function setCall(game: Game, call: Side | null): Game {
+  if (game.pendingCall === call) return game;
+  return { ...game, pendingCall: call, pendingChanges: game.pendingChanges + 1 };
 }
 
 export function flip(game: Game, flipper: () => Side = () => flipCoin(), now = Date.now()): { game: Game; flip: Flip } {
@@ -54,7 +60,7 @@ export function flip(game: Game, flipper: () => Side = () => flipCoin(), now = D
 export interface Score {
   calls: number;
   hits: number;
-  practice: number;
+  free: number;
   total: number;
   longestHitStreak: number;
   currentHitStreak: number;
@@ -80,7 +86,7 @@ export function score(game: Game): Score {
   return {
     calls,
     hits,
-    practice: game.flips.length - calls,
+    free: game.flips.length - calls,
     total: game.flips.length,
     longestHitStreak: best,
     currentHitStreak: cur,

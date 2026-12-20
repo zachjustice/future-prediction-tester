@@ -2,7 +2,7 @@
 
 Hot Hand looks like an electromechanical flip-dot display: the yellow-on-black signs on old buses and station boards, where each pixel is a physical disc that flips over.
 
-The idea comes from the game itself. A flip-dot is a disc with two sides, and so is a coin. **The coin is drawn as one giant flip-dot**: Heads is the lit yellow side, Tails is the unlit black side. That mapping carries through everywhere a side appears (call buttons, flip strips, the history log), so no extra legend is needed.
+The idea comes from the game itself. A flip-dot is a disc with two sides, and so is a coin. **The coin is drawn as one giant flip-dot**: Heads is the lit yellow side, Tails is the unlit black side. That mapping carries through everywhere a side appears (the call slider, flip strips, the history log), so no extra legend is needed. The call slider shows a disc only on the side that is picked, so the lit and unlit discs never read as selected and unselected.
 
 ## Rules for this project
 
@@ -20,7 +20,7 @@ The idea comes from the game itself. A flip-dot is a disc with two sides, and so
 
 **Structure**
 - Only real objects get a housing: the score sign and the intro title sign. Everything else is structured with spacing, dividers and type weight, not cards.
-- No status pills or pulsing dots. State is said in words ("Can't rule out luck", "Practice").
+- No status pills or pulsing dots. State is said in words ("Can't rule out luck", "Free flip").
 
 **Motion** (every animation reports something that happened)
 - Dots flip edge-on (scaleX → 0, swap color, back) in a left-to-right wave when a value changes, like a real sign updating.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { flipCoin } from './rng';
 import { betaCdf, callsToProve, exactInterval, longestRun, verdict } from './stats';
-import { flip, newGame, score, toggleCall } from './game';
+import { flip, newGame, score, setCall, toggleCall } from './game';
 import { parseSave, Store, type KV } from './store';
 
 describe('flipCoin', () => {
@@ -83,7 +83,7 @@ describe('longestRun', () => {
 describe('game', () => {
   it('scores only called flips and records call changes', () => {
     let g = newGame(1, 0);
-    g = flip(g, () => 'H', 1).game; // practice
+    g = flip(g, () => 'H', 1).game; // free flip
     g = toggleCall(g, 'H');
     g = toggleCall(g, 'T'); // changed mind
     let r = flip(g, () => 'T', 2);
@@ -93,12 +93,20 @@ describe('game', () => {
     g = toggleCall(g, 'H');
     g = flip(g, () => 'T', 3).game;
     const s = score(g);
-    expect(s).toMatchObject({ calls: 2, hits: 1, practice: 1, total: 3, longestHitStreak: 1, currentHitStreak: 0 });
+    expect(s).toMatchObject({ calls: 2, hits: 1, free: 1, total: 3, longestHitStreak: 1, currentHitStreak: 0 });
   });
 
   it('clears the call when the same side is chosen again', () => {
     const g = toggleCall(toggleCall(newGame(1), 'H'), 'H');
     expect(g.pendingCall).toBeNull();
+  });
+
+  it('sets the call from the slider and only counts real changes', () => {
+    let g = setCall(newGame(1), 'T');
+    g = setCall(g, 'T');
+    expect(g).toMatchObject({ pendingCall: 'T', pendingChanges: 1 });
+    g = setCall(g, null);
+    expect(g).toMatchObject({ pendingCall: null, pendingChanges: 2 });
   });
 });
 

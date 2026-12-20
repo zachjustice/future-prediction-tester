@@ -1,7 +1,8 @@
+import { CallSlider } from './callslider';
 import { Coin } from './coin';
 import { clear, disc, h, icons } from './dom';
 import { DotMatrix } from './dotmatrix';
-import { flip, score, toggleCall, type Game } from './game';
+import { flip, score, setCall, toggleCall, type Game } from './game';
 import { sideName, type Side } from './rng';
 import { callsToProve, verdict, type Verdict } from './stats';
 import type { App, Screen } from './app';
@@ -37,7 +38,7 @@ export function createPlayScreen(app: App): Screen {
   // ── Score board ────────────────────────────────────────────
   const rateMatrix = new DotMatrix(23, 7, 'rate');
   const countText = h('p', { class: 'count' });
-  const practiceText = h('p', { class: 'practice' });
+  const freeText = h('p', { class: 'free-count' });
   const rangeValue = h('span', { class: 'range-value' });
   const rangeMatrix = new DotMatrix(RANGE_COLS, 3, 'range');
   const verdictHead = h('p', { class: 'verdict-head' });
@@ -48,7 +49,7 @@ export function createPlayScreen(app: App): Screen {
   const board = h(
     'section',
     { class: 'board', 'aria-label': 'Score', 'data-tour': 'board' },
-    h('div', { class: 'board-top' }, rateMatrix.el, h('div', { class: 'board-counts' }, countText, practiceText)),
+    h('div', { class: 'board-top' }, rateMatrix.el, h('div', { class: 'board-counts' }, countText, freeText)),
     h(
       'div',
       { class: 'range' },
@@ -79,30 +80,19 @@ export function createPlayScreen(app: App): Screen {
   const result = h('div', { class: 'result', 'aria-live': 'polite' }, resultMain, resultSub);
 
   // ── Controls ───────────────────────────────────────────────
-  const callBtn = (side: Side) =>
-    h(
-      'button',
-      { class: `call call-${side}`, type: 'button', 'aria-pressed': 'false', onclick: () => call(side) },
-      disc(side),
-      h('span', null, sideName(side)),
-      h('kbd', null, side),
-    );
-  const btnH = callBtn('H');
-  const btnT = callBtn('T');
-  const callPrompt = h('p', { class: 'call-prompt', id: 'call-prompt' });
+  const slider = new CallSlider((c) => setPending(c));
   const flipLabel = h('span', { class: 'flip-label' }, 'Flip');
   const flipSub = h('span', { class: 'flip-sub' });
   const flipBtn = h(
     'button',
-    { class: 'flip', type: 'button', onclick: () => void doFlip(), 'data-tour': 'flip', 'aria-describedby': 'call-prompt' },
+    { class: 'flip', type: 'button', onclick: () => void doFlip(), 'data-tour': 'flip' },
     flipLabel,
     flipSub,
   );
   const controls = h(
     'div',
     { class: 'controls' },
-    callPrompt,
-    h('div', { class: 'calls', role: 'group', 'aria-label': 'Call the next flip', 'data-tour': 'calls' }, btnH, btnT),
+    slider.el,
     flipBtn,
     h('p', { class: 'keys', 'aria-hidden': 'true' }, h('kbd', null, 'H'), ' or ', h('kbd', null, 'T'), ' to call, ', h('kbd', null, 'Space'), ' to flip'),
   );
@@ -127,6 +117,13 @@ export function createPlayScreen(app: App): Screen {
   function call(side: Side) {
     if (busy) return;
     game = toggleCall(game, side);
+    app.store.update(game);
+    renderControls();
+  }
+
+  function setPending(c: Side | null) {
+    if (busy) return;
+    game = setCall(game, c);
     app.store.update(game);
     renderControls();
   }
@@ -170,7 +167,7 @@ export function createPlayScreen(app: App): Screen {
     resultMain.textContent = sideName(res);
     result.classList.toggle('hit', called === res);
     result.classList.toggle('miss', !!called && called !== res);
-    if (!called) resultSub.textContent = 'Practice flip';
+    if (!called) resultSub.textContent = 'Free flip';
     else if (called === res) resultSub.textContent = `Called ${sideName(called)}. Right.`;
     else resultSub.textContent = `Called ${sideName(called)}. Wrong.`;
   }
@@ -179,24 +176,13 @@ export function createPlayScreen(app: App): Screen {
   function renderControls(flippingCall: Side | null | false = false) {
     const flipping = flippingCall !== false;
     const c = flipping ? flippingCall : game.pendingCall;
-    for (const [btn, side] of [[btnH, 'H'], [btnT, 'T']] as const) {
-      btn.setAttribute('aria-pressed', String(c === side));
-      btn.disabled = flipping;
-    }
+    slider.set(c);
+    slider.setDisabled(flipping);
     flipBtn.disabled = flipping;
     flipBtn.classList.toggle('scored', !!c);
     flipLabel.textContent = flipping ? 'Flipping…' : 'Flip';
-    if (flipping) {
-      flipSub.textContent = c ? `Called ${sideName(c)}` : 'Practice';
-      return;
-    }
-    if (c) {
-      flipSub.textContent = 'Scored';
-      callPrompt.textContent = `Calling ${sideName(c)}. Tap again to undo.`;
-    } else {
-      flipSub.textContent = 'Practice';
-      callPrompt.textContent = 'Call it, or flip to practice.';
-    }
+    if (flipping) flipSub.textContent = c ? `Called ${sideName(c)}` : 'Free flip';
+    else flipSub.textContent = c ? 'Scored' : 'Free flip';
   }
 
   function renderBoard(animate: boolean) {
@@ -205,7 +191,7 @@ export function createPlayScreen(app: App): Screen {
     const iv = v.interval;
     rateMatrix.setText(iv ? pct(iv.rate) : '--', { animate });
     countText.textContent = s.calls ? `${s.hits} of ${s.calls} right` : 'Hit rate';
-    practiceText.textContent = s.practice ? `${s.practice} practice ${s.practice === 1 ? 'flip' : 'flips'}` : '';
+    freeText.textContent = s.free ? `${s.free} free ${s.free === 1 ? 'flip' : 'flips'}` : '';
 
     const bits = new Array<boolean>(RANGE_COLS * 3).fill(false);
     if (iv) {
@@ -236,8 +222,8 @@ export function createPlayScreen(app: App): Screen {
     }
     const offset = game.flips.length - flips.length;
     flips.forEach((f, i) => {
-      const mark = f.call ? (f.call === f.result ? 'hit' : 'miss') : 'practice';
-      const label = `Flip ${offset + i + 1}: ${sideName(f.result)}${f.call ? `, called ${sideName(f.call)}, ${mark === 'hit' ? 'right' : 'wrong'}` : ', practice'}`;
+      const mark = f.call ? (f.call === f.result ? 'hit' : 'miss') : 'free';
+      const label = `Flip ${offset + i + 1}: ${sideName(f.result)}${f.call ? `, called ${sideName(f.call)}, ${mark === 'hit' ? 'right' : 'wrong'}` : ', free flip'}`;
       const li = h('li', { class: `strip-item ${mark}`, title: label, 'aria-label': label }, disc(f.result), h('span', { class: 'mark', 'aria-hidden': 'true' }, mark === 'hit' ? '✓' : mark === 'miss' ? '×' : ''));
       if (animateLast && i === flips.length - 1) li.classList.add('fresh');
       stripList.append(li);

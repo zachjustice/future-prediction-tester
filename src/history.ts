@@ -14,7 +14,7 @@ function miniStrip(g: Game, max: number): HTMLElement {
   const ol = h('ol', { class: 'mini-strip', 'aria-hidden': 'true' });
   const shown = g.flips.slice(-max);
   for (const f of shown) {
-    const mark = f.call ? (f.call === f.result ? 'hit' : 'miss') : 'practice';
+    const mark = f.call ? (f.call === f.result ? 'hit' : 'miss') : 'free';
     ol.append(h('li', { class: mark }, disc(f.result)));
   }
   if (g.flips.length > max) ol.prepend(h('li', { class: 'more' }, `+${g.flips.length - max}`));
@@ -78,7 +78,7 @@ export function createHistoryScreen(app: App): Screen {
                 { class: 'row-score' },
                 s.calls ? h('strong', null, pct(s.hits / s.calls)) : h('strong', null, '–'),
                 s.calls ? ` ${s.hits} of ${s.calls} right` : ' No calls',
-                h('span', { class: `row-verdict v-${v.kind}` }, v.kind === 'empty' ? `${s.practice} practice` : v.headline),
+                h('span', { class: `row-verdict v-${v.kind}` }, v.kind === 'empty' ? `${s.free} free ${s.free === 1 ? 'flip' : 'flips'}` : v.headline),
               ),
               miniStrip(g, 32),
             ),
@@ -145,7 +145,7 @@ export function createHistoryScreen(app: App): Screen {
     // Full sequence of discs.
     const seq = h('ol', { class: 'sequence' });
     g.flips.forEach((f, i) => {
-      const mark = f.call ? (f.call === f.result ? 'hit' : 'miss') : 'practice';
+      const mark = f.call ? (f.call === f.result ? 'hit' : 'miss') : 'free';
       seq.append(h('li', { class: `strip-item ${mark}`, title: `Flip ${i + 1}: ${sideName(f.result)}` }, disc(f.result), h('span', { class: 'mark' }, mark === 'hit' ? '✓' : mark === 'miss' ? '×' : '')));
     });
 
@@ -158,11 +158,11 @@ export function createHistoryScreen(app: App): Screen {
         calls++;
         if (f.call === f.result) hits++;
       }
-      const outcome = !f.call ? 'Practice' : f.call === f.result ? 'Right' : 'Wrong';
+      const outcome = !f.call ? 'Free flip' : f.call === f.result ? 'Right' : 'Wrong';
       rows.push(
         h(
           'tr',
-          { class: !f.call ? 'practice' : f.call === f.result ? 'hit' : 'miss' },
+          { class: !f.call ? 'free' : f.call === f.result ? 'hit' : 'miss' },
           h('td', { class: 'num' }, String(i + 1)),
           h('td', null, f.call ? h('span', { class: 'cell-side' }, disc(f.call), sideName(f.call)) : h('span', { class: 'muted' }, '—'), f.callChanges > 1 ? h('small', { class: 'changed', title: 'Call changed before flipping' }, ` changed ${f.callChanges - 1}×`) : null),
           h('td', null, h('span', { class: 'cell-side' }, disc(f.result), sideName(f.result))),
@@ -194,7 +194,7 @@ export function createHistoryScreen(app: App): Screen {
         { class: 'stats' },
         stat('Flips', s.total),
         stat('Called', s.calls),
-        stat('Practice', s.practice),
+        stat('Free flips', s.free),
         stat('Best hit streak', s.longestHitStreak),
         stat('Longest same-side run', s.longestSideRun, 'Long runs are normal in random flips.'),
       ),
