@@ -7,13 +7,13 @@ People often feel they can read "hot streaks" in random events. Hot Hand lets yo
 ## How it plays
 
 - **Flip** with no call is a free flip: it's logged but never scored.
-- The **call slider** has three stops: Heads, free flip in the middle, and Tails. Tap a stop or drag to it, then **Flip**. It springs back to the middle after every flip.
+- The **call switch** has three positions: Heads, free flip in the middle, and Tails. Tap a side or drag the knob, then **Flip**. It springs back to the middle after every flip.
 - The board shows your hit rate, a 95% range for your true skill, and a plain verdict:
   - **Better than chance**: the whole range is above 50%.
   - **Can't rule out luck**: the range includes 50%.
   - **Worse than chance**: the whole range is below 50%.
 - **New game** starts fresh. Every game, flip by flip (call, result, time, whether you changed your call), is kept in **History**, with JSON export/import.
-- Keyboard: `H` or `T` to call (press again to clear), arrow keys on the focused slider, `Space` to flip.
+- Keyboard: `H` or `T` to call (press again to clear), arrow keys on the focused switch, `Space` to flip.
 
 ## The statistics
 

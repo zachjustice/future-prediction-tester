@@ -8,30 +8,33 @@ const TEXT = ['Heads', 'Free flip', 'Tails'];
 const DRAG_THRESHOLD = 6;
 
 /**
- * Three-stop slider for the next call: Heads (left), no call (middle), Tails (right).
- * Tap a stop to pick it, tap the picked side again to return to the middle,
- * or drag from anywhere on the track. Arrow keys move one stop.
+ * Three-position switch for the next call: Heads (left), no call (middle), Tails (right).
+ * Tap a label or a spot on the track to pick it, tap the picked side again to return
+ * to the middle, or drag the knob. Arrow keys move one position.
  */
 export class CallSlider {
   readonly el: HTMLElement;
-  private readonly thumb: HTMLElement;
+  private readonly track: HTMLElement;
+  private readonly knob: HTMLElement;
   private pos = 1;
   private disabled = false;
 
   constructor(private readonly onChange: (call: Call) => void) {
-    this.thumb = h('span', { class: 'cs-thumb', 'aria-hidden': 'true' });
-    const zone = (i: number, cls: string, key?: string) =>
-      h(
-        'span',
-        { class: `cs-zone ${cls}`, 'aria-hidden': 'true' },
-        STOPS[i] ? disc(STOPS[i] as Side) : null,
-        h('span', null, TEXT[i]),
-        key ? h('kbd', null, key) : null,
-      );
+    this.knob = h('span', { class: 'cs-knob' });
+    this.track = h(
+      'span',
+      { class: 'cs-track', 'aria-hidden': 'true' },
+      h('span', { class: 'cs-detent' }),
+      h('span', { class: 'cs-detent' }),
+      h('span', { class: 'cs-detent' }),
+      this.knob,
+    );
+    const label = (side: Side, cls: string) =>
+      h('span', { class: `cs-label ${cls}`, 'aria-hidden': 'true' }, disc(side), h('span', null, side === 'H' ? 'Heads' : 'Tails'), h('kbd', null, side));
     this.el = h(
       'div',
       {
-        class: 'call-slider',
+        class: 'call-switch',
         role: 'slider',
         tabindex: '0',
         'aria-label': 'Call the next flip',
@@ -39,10 +42,9 @@ export class CallSlider {
         'aria-valuemax': '2',
         'data-tour': 'calls',
       },
-      this.thumb,
-      zone(0, 'cs-left', 'H'),
-      zone(1, 'cs-mid'),
-      zone(2, 'cs-right', 'T'),
+      label('H', 'cs-left'),
+      this.track,
+      label('T', 'cs-right'),
     );
     this.el.addEventListener('pointerdown', (e) => this.onPointerDown(e));
     this.el.addEventListener('keydown', (e) => this.onKey(e));
@@ -68,21 +70,30 @@ export class CallSlider {
   }
 
   private render(): void {
-    this.thumb.style.transform = '';
+    this.knob.style.transform = '';
     this.el.dataset.pos = ['H', 'C', 'T'][this.pos];
     this.el.setAttribute('aria-valuenow', String(this.pos));
     this.el.setAttribute('aria-valuetext', TEXT[this.pos]);
   }
 
-  private stopWidth(): number {
-    return this.thumb.getBoundingClientRect().width;
+  /** Distance the knob moves between two neighboring positions. */
+  private step(): number {
+    return (this.track.clientWidth - this.knob.offsetWidth - 2 * this.knob.offsetLeft) / 2;
+  }
+
+  /** Which position a tap at clientX means: left label, a third of the track, or right label. */
+  private posAt(x: number): number {
+    const r = this.track.getBoundingClientRect();
+    if (x < r.left) return 0;
+    if (x > r.right) return 2;
+    return Math.min(2, Math.floor(((x - r.left) / r.width) * 3));
   }
 
   private onPointerDown(e: PointerEvent): void {
     if (this.disabled || e.button !== 0) return;
     const startX = e.clientX;
-    const w = this.stopWidth();
-    const startPx = this.pos * w;
+    const step = this.step();
+    const startPx = this.pos * step;
     let dragging = false;
     let px = startPx;
     this.el.setPointerCapture(e.pointerId);
@@ -92,8 +103,8 @@ export class CallSlider {
       if (!dragging && Math.abs(dx) < DRAG_THRESHOLD) return;
       dragging = true;
       this.el.classList.add('dragging');
-      px = Math.min(Math.max(startPx + dx, 0), 2 * w);
-      this.thumb.style.transform = `translateX(${px}px)`;
+      px = Math.min(Math.max(startPx + dx, 0), 2 * step);
+      this.knob.style.transform = `translateX(${px}px)`;
     };
     const up = (ev: PointerEvent) => {
       this.el.removeEventListener('pointermove', move);
@@ -101,10 +112,8 @@ export class CallSlider {
       this.el.removeEventListener('pointercancel', up);
       this.el.classList.remove('dragging');
       if (ev.type === 'pointercancel') return this.render();
-      if (dragging) return this.choose(Math.round(px / w));
-      const rect = this.thumb.parentElement!.getBoundingClientRect();
-      const inset = this.thumb.offsetLeft;
-      const tapped = Math.min(2, Math.max(0, Math.floor((ev.clientX - rect.left - inset) / w)));
+      if (dragging) return this.choose(Math.round(px / step));
+      const tapped = this.posAt(ev.clientX);
       // Tapping the picked side again returns to the middle.
       this.choose(tapped === this.pos && tapped !== 1 ? 1 : tapped);
     };
