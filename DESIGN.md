@@ -1,30 +1,34 @@
-# Design direction: the flip-dot sign
+# Design direction: the casino table
 
-Hot Hand looks like an electromechanical flip-dot display: the yellow-on-black signs on old buses and station boards, where each pixel is a physical disc that flips over.
+Hot Hand looks like a real gaming table: green baize felt, a padded leather rail, cream table print and clay chips. Every element maps to something you'd find at the table, so nothing is decoration for its own sake.
 
-The idea comes from the game itself. A flip-dot is a disc with two sides, and so is a coin. **The coin is drawn as one giant flip-dot**: Heads is the lit yellow side, Tails is the unlit black side. That mapping carries through everywhere a side appears (the call switch, flip strips, the history log), so no extra legend is needed. Small side markers are mini coins with the letter inside, so a yellow coin never reads as "selected" and a dark one as "empty".
+**The coin is a casino token.** Heads is the brass side, Tails is a black chip with brass edge inserts. That mapping carries through everywhere a side appears (the call switch, the recent flips strip, the history log), so no extra legend is needed. Small side markers are mini tokens with the letter inside.
+
+The base styles live in `src/styles.css`. The table theme is layered on top in `src/casino.css`.
 
 ## Rules for this project
 
-**Color**
-- `--dot-on` `#ffd20a` (signal yellow) means *lit*: Heads, a correct call, a selected call, "better than chance".
-- Near-black housing (`#0b0b0a`) on a slightly lighter perforated page (`#151513`).
-- Off-white `--ink` for text and for the one primary action (Flip).
+**Color** (one accent)
+- `--brass` `#f0bf3f` means *lit*: Heads, a correct call, the selected bet, the 50% guessing line, "better than chance".
+- Baize green (`#0e4a31`) for the page, a dark leather rail (`#24160f`) for the top bar.
+- `--chalk` cream for table print, text and the one primary action (Flip).
 - `--miss` orange-red only for a wrong call. It's always paired with a "×" or the word "Wrong", never color alone.
-- No gradients for decoration. The only gradients are the subtle shading that makes the coin read as a metal disc.
+- No decorative gradients or glows. The only gradients are the felt's lamp light and the shading that makes the token read as metal.
 
 **Type**
-- Overpass (an open interpretation of Highway Gothic, the US road-sign face) for all text. It belongs to the signage world and is not a default model font.
-- Numbers and titles that "live on the sign" are drawn in dots (a 5×7 matrix), not set in a font.
-- Sentence case everywhere. No all-caps monospace eyebrow labels.
+- Barlow for body text, Barlow Condensed for anything "printed on the felt" (wordmark, headings, numbers, buttons).
+- Numbers and titles on the score area are drawn in chalk dots (a 5×7 matrix), not set in a font.
+- Sentence case everywhere. The one exception is the Heads and Tails bet boxes, which use uppercase like real table print.
 
 **Structure**
-- Only real objects get a housing: the score sign and the intro title sign. Everything else is structured with spacing, dividers and type weight, not cards.
+- The score area and bet boxes are areas printed on the felt: a cream outline on slightly darker felt, no fill panels or drop shadows.
+- Everything else is structured with spacing, dividers and type weight, not cards.
 - No status pills or pulsing dots. State is said in words ("Can't rule out luck", "Free flip").
 
 **Motion** (every animation reports something that happened)
-- Dots flip edge-on (scaleX → 0, swap color, back) in a left-to-right wave when a value changes, like a real sign updating.
-- The coin tosses (rise, tumble around its horizontal axis, small bounce) in about 0.95 s, then the result and score update.
+- Dots flip edge-on in a left-to-right wave when a value changes.
+- The token tosses (rise, tumble around its horizontal axis, small bounce) in about 0.95 s, then the result and score update.
+- The call chip slides between the bet boxes.
 - `prefers-reduced-motion` turns flips into instant changes and the toss into a short fade.
 
 **Copy**

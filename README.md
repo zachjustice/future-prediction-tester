@@ -34,7 +34,7 @@ npm test         # unit tests (stats, RNG, game state, storage)
 npm run build    # type-check + production build to dist/
 ```
 
-Vite + TypeScript, no UI framework, one runtime dependency (the Overpass font). Data is stored in `localStorage` on the device; nothing is sent anywhere.
+Vite + TypeScript, no UI framework, two runtime dependencies (the Barlow and Barlow Condensed fonts). Data is stored in `localStorage` on the device; nothing is sent anywhere.
 
 ## Deploying
 

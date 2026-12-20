@@ -1,5 +1,12 @@
-import '@fontsource-variable/overpass';
+import '@fontsource/barlow/400.css';
+import '@fontsource/barlow/500.css';
+import '@fontsource/barlow/600.css';
+import '@fontsource/barlow/700.css';
+import '@fontsource/barlow-condensed/600.css';
+import '@fontsource/barlow-condensed/700.css';
+import '@fontsource/barlow-condensed/800.css';
 import './styles.css';
+import './casino.css';
 import type { App, Screen } from './app';
 import { confirmDialog, rulesDialog } from './dialogs';
 import { createHistoryScreen } from './history';

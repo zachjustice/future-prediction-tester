@@ -1,0 +1,244 @@
+/*
+ * Hot Hand, casino table edition.
+ *
+ * Reference domain: a real gaming table. Green baize felt, a padded leather
+ * rail, cream table print, clay chips with edge inserts, and a black LED
+ * results board with a brass trim. Each element maps to an object you'd find
+ * at the table, so nothing is decoration for its own sake.
+ *
+ * Roles (one accent):
+ *   --brass  lit / Heads / correct call / selected bet / better than chance
+ *   --chalk  table print and the one primary action (Flip)
+ *   --miss   wrong call only, always paired with "×" or "Wrong"
+ */
+
+:root {
+  --bg: #0e4a31;          /* baize */
+  --felt-deep: #0a3824;
+  --rail: #24160f;        /* leather rail */
+  --housing: #0a0806;     /* LED board */
+  --housing-edge: #6b5326;
+  --dot-off: #241c12;
+  --dot-on: #f0bf3f;
+  --brass: #f0bf3f;
+  --chalk: #f3ecda;
+  --ink: #f3ecda;
+  --ink-2: #c9d3c3;
+  --ink-3: #93b09f;
+  --line: rgba(243, 236, 218, 0.22);
+  --miss: #ff7a5c;
+  --chip: #b3262d;        /* the call chip */
+  --focus: #9fdcff;
+  --font: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
+  --font-print: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+}
+
+html { background: var(--felt-deep); }
+
+body {
+  /* Felt nap: fine noise plus the light pooling under the table lamp. */
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 90% 70% at 50% 35%, #11573a 0%, var(--bg) 55%, var(--felt-deep) 100%) fixed;
+  font-feature-settings: 'tnum' 0;
+}
+
+/* ── Leather rail (top bar) ───────────────────────────────── */
+
+.topbar {
+  background: var(--rail);
+  box-shadow: 0 0 0 100vmax var(--rail), 0 3px 0 100vmax #8a6a2c;
+  clip-path: inset(0 -100vmax -3px);
+  margin-bottom: 18px;
+}
+.history .topbar { background: var(--rail); }
+.wordmark {
+  font-family: var(--font-print);
+  font-weight: 800;
+  font-size: 1.45rem;
+  letter-spacing: 0.01em;
+  color: var(--brass);
+}
+.game-no { color: #a89a83; font-family: var(--font-print); font-size: 1.05rem; font-weight: 600; }
+.icon-btn { color: #d8ccb4; }
+.icon-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+
+/* ── Score area printed on the felt ───────────────────────── */
+/* Same cream table print as the bet boxes. Dots are chalk on felt. */
+
+.board,
+.intro-title,
+.detail-summary {
+  background: rgba(4, 30, 19, 0.28);
+  border: 2px solid rgba(243, 236, 218, 0.55);
+  border-radius: 4px;
+  box-shadow: none;
+}
+.board { padding: 18px; }
+.matrix i {
+  background-color: rgba(3, 24, 15, 0.45);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.35);
+}
+.matrix i.on {
+  background-color: var(--chalk);
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.18);
+}
+.count { font-family: var(--font-print); font-size: 1.35rem; font-weight: 700; color: var(--chalk); }
+.free-count { color: var(--ink-3); }
+.range-label { color: var(--ink-2); }
+.range-scale { color: var(--ink-3); }
+.scale-mid { color: var(--ink-2); }
+.chance-tick { background: var(--brass); width: 3px; opacity: 1; }
+.verdict { border-top: 2px solid var(--line); }
+.verdict-head { font-family: var(--font-print); font-size: 1.75rem; font-weight: 800; letter-spacing: 0; }
+.board[data-verdict='empty'] .verdict-head { color: var(--ink-2); }
+.verdict-detail { color: var(--ink-2); }
+.hint { color: var(--ink-3); }
+
+/* ── The coin is a casino token ───────────────────────────── */
+/* Heads: brass token. Tails: black chip with brass inserts.   */
+
+.coin-edge { background: #3a2c12; }
+.coin-H {
+  background:
+    radial-gradient(circle at 34% 26%, rgba(255, 250, 225, 0.35), transparent 46%),
+    radial-gradient(circle closest-side, #f5d67a 0 57%, #8e6516 58% 60.5%, transparent 61.5%),
+    radial-gradient(circle closest-side, #dcab3a 0 75%, transparent 76%),
+    repeating-conic-gradient(from 7deg, #fbf5e6 0 16deg, #c18f27 16deg 45deg);
+  box-shadow: inset 0 0 0 calc(var(--coin) * 0.022) #8e6516;
+}
+.coin-T {
+  background:
+    radial-gradient(circle at 34% 26%, rgba(255, 255, 255, 0.12), transparent 46%),
+    radial-gradient(circle closest-side, #1b1915 0 57%, var(--brass) 58% 60.5%, transparent 61.5%),
+    radial-gradient(circle closest-side, #0f0e0c 0 75%, transparent 76%),
+    repeating-conic-gradient(from 7deg, var(--brass) 0 16deg, #0f0e0c 16deg 45deg);
+  box-shadow: inset 0 0 0 calc(var(--coin) * 0.022) #3a2c12;
+}
+.coin-H .coin-glyph i.on { background: #2a1d06; }
+.coin-T .coin-glyph i.on { background: var(--brass); }
+.coin-shadow { background: radial-gradient(closest-side, rgba(0, 20, 10, 0.9), transparent); }
+
+/* Mini tokens used for sides in labels, strips and the log. */
+.disc-H {
+  background:
+    radial-gradient(circle closest-side, #f5d67a 0 62%, #8e6516 63% 68%, transparent 69%),
+    repeating-conic-gradient(from 7deg, #fbf5e6 0 20deg, #c18f27 20deg 60deg);
+  box-shadow: inset 0 0 0 0.05em #8e6516;
+  color: #2a1d06;
+}
+.disc-T {
+  background:
+    radial-gradient(circle closest-side, #1b1915 0 62%, var(--brass) 63% 68%, transparent 69%),
+    repeating-conic-gradient(from 7deg, var(--brass) 0 20deg, #0f0e0c 20deg 60deg);
+  box-shadow: inset 0 0 0 0.05em #3a2c12;
+  color: var(--brass);
+}
+
+/* ── Result ───────────────────────────────────────────────── */
+
+.result-main { font-family: var(--font-print); font-size: 2.1rem; font-weight: 800; letter-spacing: 0.01em; }
+.result-sub { font-weight: 600; }
+.result.hit .result-sub { color: var(--brass); }
+
+/* ── Call switch as a betting layout ──────────────────────── */
+/* Two boxes printed on the felt. The knob is your chip.       */
+
+.call-switch { gap: 10px; min-height: 64px; }
+.cs-label {
+  justify-content: center;
+  min-height: 64px;
+  border: 2px solid rgba(243, 236, 218, 0.55);
+  border-radius: 4px;
+  font-family: var(--font-print);
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase; /* table print, the one place caps are earned */
+  color: var(--chalk);
+  transition: color 160ms, border-color 160ms, background-color 160ms;
+}
+.cs-left,
+.cs-right { justify-content: center; }
+.call-switch[data-pos='H'] .cs-left,
+.call-switch[data-pos='T'] .cs-right {
+  color: var(--brass);
+  border-color: var(--brass);
+  background: rgba(240, 191, 63, 0.1);
+}
+.call-switch[data-pos='C'] .cs-label { color: var(--ink-2); }
+.cs-label .disc { font-size: 26px; }
+
+.call-switch { --track-w: 120px; --knob: 36px; }
+.cs-track {
+  background: var(--felt-deep);
+  border: 2px solid rgba(243, 236, 218, 0.35);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55);
+}
+.call-switch:hover .cs-track { border-color: rgba(243, 236, 218, 0.6); }
+.call-switch[data-pos='H'] .cs-track,
+.call-switch[data-pos='T'] .cs-track { border-color: var(--brass); background: #10331f; }
+.cs-detent { background: rgba(243, 236, 218, 0.3); }
+.cs-knob {
+  background:
+    radial-gradient(circle closest-side, var(--chip) 0 52%, rgba(255, 255, 255, 0.85) 53% 56%, var(--chip) 57% 70%, transparent 71%),
+    repeating-conic-gradient(from 10deg, #f6f0e2 0 18deg, var(--chip) 18deg 60deg);
+  box-shadow: 0 2px 0 #5c1115, 0 4px 8px rgba(0, 0, 0, 0.5);
+}
+
+/* ── Flip ─────────────────────────────────────────────────── */
+
+.flip {
+  min-height: 74px;
+  background: var(--chalk);
+  color: #0b2a1d;
+  box-shadow: 0 4px 0 #9c9580, 0 10px 20px -8px rgba(0, 0, 0, 0.6);
+}
+.flip:hover { background: #fffaf0; }
+.flip:active:not(:disabled) { box-shadow: 0 1px 0 #9c9580; }
+.flip:disabled { background: #cfc8b4; }
+.flip-label { font-family: var(--font-print); font-size: 1.7rem; font-weight: 800; letter-spacing: 0.02em; }
+.flip-sub { color: #4d6155; font-weight: 600; }
+.flip.scored .flip-sub { color: #0b2a1d; }
+
+.keys { color: var(--ink-3); }
+kbd { color: var(--ink-2); border-color: var(--line); }
+
+/* ── Recent flips ─────────────────────────────────────────── */
+
+.recent { padding-top: 14px; border-top: 2px solid var(--line); }
+.recent h2,
+.detail-block h2 { font-family: var(--font-print); font-size: 1.1rem; font-weight: 700; color: var(--ink-2); letter-spacing: 0.02em; }
+.strip-item { width: 22px; }
+.strip-item .disc { font-size: 20px; }
+.strip-item.hit .mark { color: var(--brass); }
+
+.text-link { color: var(--ink-2); text-decoration-color: var(--ink-3); }
+
+/* ── Intro ────────────────────────────────────────────────── */
+
+.intro-title { border-radius: 8px; padding: 24px 22px; }
+.intro-sub { font-family: var(--font-print); font-size: clamp(2rem, 6.5vw, 3rem); font-weight: 800; letter-spacing: 0; }
+.intro-copy { color: var(--ink-2); }
+.btn-primary { background: var(--chalk); border-color: var(--chalk); color: #0b2a1d; }
+.btn-primary:hover { background: #fffaf0; }
+.btn-big { font-family: var(--font-print); font-size: 1.45rem; font-weight: 800; letter-spacing: 0.02em; box-shadow: 0 4px 0 #9c9580; }
+
+/* ── History, dialogs ─────────────────────────────────────── */
+
+.history-title { font-family: var(--font-print); font-size: 1.35rem; color: var(--chalk); }
+.row-title { font-family: var(--font-print); font-size: 1.25rem; }
+.row-current,
+.row-verdict.v-better,
+.log tr.hit .outcome { color: var(--brass); }
+.log td { border-bottom-color: rgba(243, 236, 218, 0.1); }
+.sheet { background: #12291e; border-color: var(--housing-edge); }
+.sheet h2 { font-family: var(--font-print); font-size: 1.6rem; }
+.rules li::marker { color: var(--brass); }
+.tour-spot { outline-color: var(--brass); }
+.tour-pop { background: var(--chalk); }
+
+/* Coin glyph: only lit dots are printed on the inlay. */
+.coin-face .coin-glyph i { background: transparent; box-shadow: none; }
+.coin-H .coin-glyph i.on { background: #2a1d06; box-shadow: none; }
+.coin-T .coin-glyph i.on { background: var(--brass); box-shadow: 0 0 4px rgba(240, 191, 63, 0.5); }
